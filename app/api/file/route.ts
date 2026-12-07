@@ -4,6 +4,7 @@ import { getSession, getPortalSession } from '@/lib/auth'
 import { isSafePathname } from '@/lib/upload'
 import { getDb } from '@/lib/db'
 import { parseMessengerPathname } from '@/lib/messenger-files'
+import { hasMoarokSession } from '@/lib/moarok'
 
 // Derive a human-friendly filename from a stored pathname like
 // "news/1716800000000-보고서.docx" -> "보고서.docx".
@@ -59,7 +60,11 @@ async function canAccessMessenger(pathname: string): Promise<boolean> {
   }
 }
 
-async function canAccess(pathname: string): Promise<boolean> {
+async function canAccess(pathname: string, request: NextRequest): Promise<boolean> {
+  // moarok/ — 모아록 공유 공간 파일(회의 사진·영수증·카드 사용내역서). 접속 비밀번호를 넣은 브라우저만.
+  if (pathname.startsWith('moarok/')) {
+    return hasMoarokSession(request)
+  }
   if (pathname.startsWith('messenger/')) {
     return canAccessMessenger(pathname)
   }
@@ -125,7 +130,7 @@ export async function GET(request: NextRequest) {
       return new NextResponse('Not found', { status: 404 })
     }
 
-    if (!(await canAccess(pathname))) {
+    if (!(await canAccess(pathname, request))) {
       return new NextResponse('Not found', { status: 404 })
     }
 
@@ -141,9 +146,12 @@ export async function GET(request: NextRequest) {
     // 업로드 경로는 `{folder}/{timestamp}-{name}` 이라 같은 URL의 내용이 바뀌지 않는다.
     // 따라서 공개 자산은 immutable로 길게 캐시해도 안전하다(s-maxage가 있어야 CDN이 캐시한다).
     // 비공개 자산은 절대 CDN에 올리면 안 되므로 기존 private, no-cache를 유지한다.
+    // moarok/files/{sha256}.* 는 내용 해시 이름이라 바뀌지 않는다 — 브라우저에만 오래 두고 CDN에는 올리지 않는다.
     const cacheControl = isPublicAsset(pathname)
       ? 'public, max-age=31536000, s-maxage=31536000, immutable'
-      : 'private, no-cache'
+      : pathname.startsWith('moarok/files/')
+        ? 'private, max-age=31536000, immutable'
+        : 'private, no-cache'
 
     // Blob hasn't changed — tell the browser to use its cached copy
     if (result.statusCode === 304) {

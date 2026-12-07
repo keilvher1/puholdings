@@ -4,10 +4,19 @@
   window.createEvidenceStore = db => {
     const request=r=>new Promise((resolve,reject)=>{r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);});
     async function transaction(names,mode,work){
-      const connection=await db(),tx=connection.transaction(names,mode);
+      const connection=await db(),tx=connection.transaction(names,mode),touched=[];
       const done=new Promise((resolve,reject)=>{tx.oncomplete=resolve;tx.onabort=()=>reject(tx.error||new Error("변경 사항이 저장되지 않았습니다."));});
       done.catch(()=>{});
-      try{const data=await work(name=>tx.objectStore(name));await done;return data;}
+      // 쓰기(put·add·delete)를 기록해 두었다가 끝나면 공유 공간으로 올린다.
+      const open=name=>{
+        const store=tx.objectStore(name);if(mode!=="readwrite")return store;
+        return new Proxy(store,{get(target,prop){
+          if(prop==="put"||prop==="add")return (value,key)=>{touched.push({store:name,id:value?.id??key});return target[prop](value,key);};
+          if(prop==="delete")return key=>{touched.push({store:name,id:key});return target.delete(key);};
+          const v=Reflect.get(target,prop);return typeof v==="function"?v.bind(target):v;
+        }});
+      };
+      try{const data=await work(open);await done;if(touched.length)window.MoarokSync?.touched(touched);return data;}
       catch(e){try{tx.abort();}catch{}throw e;}
     }
     async function change(id,mutator){

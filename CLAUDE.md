@@ -68,15 +68,22 @@
 
 ### 11. 모아록 (`/moarok`, 회의록·회의비 증빙 정적 앱)
 - `public/moarok/`의 정적 HTML·JS(빌드 없음)를 `next.config.mjs` rewrites로 `/moarok`에 연다. 자원 경로는 `/moarok/…` 절대 경로.
-  회의록·증빙 데이터는 방문자 브라우저 IndexedDB에만 저장되고 서버에 올라가지 않는다(로그인 없음).
+- **팀 비밀번호로 여는 공유 공간**이다. `/api/moarok/auth`가 비밀번호를 확인해 30일짜리 HttpOnly 쿠키(`moarok_token`, role moarok)를 준다.
+  비밀번호는 `moarok_settings.password_hash`(bcrypt)에만 둔다 — 공개 저장소라 코드·마이그레이션에 넣지 않고, 바꿀 때는 일회성 스크립트로 해시를 넣는다(기존 세션은 모두 끊긴다).
+  접속지별 15분 8회·전체 1시간 300회 실패면 잠시 막는다. 모든 `/api/moarok/*`과 `/api/file?pathname=moarok/…`은 `hasMoarokSession()`을 확인한다.
+- 화면은 브라우저 IndexedDB를 그대로 쓰고 `shared-sync.js`가 바뀐 기록만 `/api/moarok/sync`(moarok_records, 이력 moarok_record_history)와 주고받는다(나중에 올린 쪽이 이김).
+  파일은 `/api/moarok/files`로 Vercel Blob `moarok/files/{sha256}.{ext}`(private)에 올리고 기록에는 `{$file:{pathname,size,type}}`만 남긴다.
+  IndexedDB에 쓰는 새 경로는 `evidence-store`의 `transaction()`을 쓰거나 `MoarokSync.touched()`를 불러야 공유된다. 파일은 `MoarokFiles.url()/blob()`로 연다.
 - 보관함·증빙 현황에서 회의록은 화면을 옮기지 않고 목록 옆 패널(`#docPane`, 휴대폰은 시트)에서 연다. 편집기 `#editor`와 저장 버튼은 하나뿐이라
   `openPane()`/`closePane()`이 패널 안팎으로 옮긴다 — 새 화면 진입 경로도 `setView()`·`openPane()`을 거친다.
 - 색은 `public/moarok/style.css`의 `:root` 토큰(`--text-soft`·`--text-faint`·`--violet-ink`·`--violet-tint`·`--warn-ink` 등)을 쓰고 새 값을 하드코딩하지 않는다.
   저장 안 한 내용이 있을 때 화면을 바꾸는 경로는 `settleUnsaved()`(취소 · 변경 사항 지우기 · 저장하고 계속)를 거친다.
 - **AI 문자 인식은 `app/api/moarok/ocr` 하나로만** Claude(`@anthropic-ai/sdk`, 기본 `claude-opus-5-5`, `MOAROK_OCR_MODEL`로 변경)를 부른다.
   카드 사용내역서(`mode=statement`)·카드 영수증(`mode=receipt`)을 JSON 스키마 구조화 출력으로 읽고, 결과는 **제안**이다(사람이 원본과 대조한 뒤 등록).
-  공개 페이지라 같은 사이트 Origin만 받고, 하루 상한(접속지별 요청·전체 요청·입력 토큰, `moarok_ocr_usage`)을 둔다. 요청 본문은 4MB 이하(화면이 JPEG로 줄여 보냄).
+  모아록 세션과 같은 사이트 Origin을 확인하고, 하루 상한(접속지별 요청·전체 요청·입력 토큰, `moarok_ocr_usage`)을 둔다. 요청 본문은 4MB 이하(화면이 JPEG로 줄여 보냄).
 - `ANTHROPIC_API_KEY`가 없거나 한도·오류면 503/429/422 + `fallback: true` — 화면은 기기 안 tesseract 인식으로 이어 간다(정확도 낮음 안내).
+- 회의록 자동 정리는 `app/api/moarok/minutes`(Claude, effort medium, 구조화 출력: 주제·일시·참석자·논의·결정·후속 업무)로만 한다.
+  화면은 결과를 기존 초안 형식([논의]·[결정]·[후속 업무])으로 채우고, AI를 못 쓰면 규칙 기반 `Minutes.summarize()`로 이어 간다. 문자 인식과 하루 상한을 함께 쓴다.
 - 하나카드 승인전표 PDF(글자 층 있음)는 AI·문자 인식 없이 `EvidenceFiles.openSlips()`로 PDF 글자를 바로 읽는다(509쪽 2초).
   카드 사용내역서 불러오기에 넣으면 전표마다 거래 한 줄 + 전표 이미지를 영수증으로 저장·연결, 취소된 승인은 거래에서 빼고 영수증만(취소일·음수 금액).
 - 긴 PDF 보호: 서버는 21쪽 이상 PDF를 Claude에 보내기 전에 413으로 거절, 화면은 20쪽 넘는 PDF를 통째로 보내지 않고 41쪽 이상 스캔 PDF는 받지 않는다.

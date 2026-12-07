@@ -31,6 +31,12 @@ vi.mock("@anthropic-ai/sdk", () => {
   return { default: FakeAnthropic }
 })
 vi.mock("@/lib/db", () => ({ getDb: () => null }))
+// 접속 비밀번호 세션은 따로 시험한다(moarok-auth). 여기서는 있음/없음만 바꾼다.
+let sessionOk = true
+vi.mock("@/lib/moarok", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/moarok")>()),
+  hasMoarokSession: async () => sessionOk,
+}))
 
 import Anthropic from "@anthropic-ai/sdk"
 import { POST } from "@/app/api/moarok/ocr/route"
@@ -61,6 +67,7 @@ const answer = (value: unknown, stop_reason = "end_turn"): FakeResponse => ({
 describe("POST /api/moarok/ocr", () => {
   beforeEach(() => {
     vi.stubEnv("ANTHROPIC_API_KEY", "test-key")
+    sessionOk = true
     create.mockClear()
     fakeError = null
     fakeResponse = answer({ date: "", merchant: "", amount: "", approval: "" })
@@ -70,6 +77,14 @@ describe("POST /api/moarok/ocr", () => {
   it("다른 사이트(또는 Origin 없음)에서 온 요청은 403", async () => {
     const res = await post({ mode: "receipt", file: file(JPEG, "a.jpg") }, { origin: "https://evil.example" })
     expect(res.status).toBe(403)
+    expect(create).not.toHaveBeenCalled()
+  })
+
+  it("접속 비밀번호 세션이 없으면 401 + locked (Claude를 부르지 않는다)", async () => {
+    sessionOk = false
+    const res = await post({ mode: "receipt", file: file(JPEG, "a.jpg") })
+    expect(res.status).toBe(401)
+    expect(await res.json()).toMatchObject({ locked: true })
     expect(create).not.toHaveBeenCalled()
   })
 

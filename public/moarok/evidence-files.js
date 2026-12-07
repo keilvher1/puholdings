@@ -223,7 +223,7 @@
   }
   async function industryIndex(source) {
     const index = new Map();
-    const file = new File([source.blob], source.name);
+    const file = new File([await MoarokFiles.blob(source)], source.name);
     for (const sheet of await workbook(file)) {
       const header = CardLedger.headerIndex(sheet.rows);
       const map = CardLedger.columnMap(sheet.rows[header] || []);
@@ -247,7 +247,7 @@
     const output=[];
     try{
       await worker.setParameters({tessedit_pageseg_mode:"6",preserve_interword_spaces:"1"});
-      for(const item of pages){signal.throwIfAborted();const result=await worker.recognize(item.blob);output.push(result.data.text);page++;}
+      for(const item of pages){signal.throwIfAborted();const result=await worker.recognize(await MoarokFiles.blob(item));output.push(result.data.text);page++;}
     }finally{signal.removeEventListener("abort",stop);stop();}
     return output.join("\n");
   }
@@ -307,7 +307,7 @@
     const pages=(item.pages||[item]).slice(0,4);
     try{
       progress("AI가 영수증을 읽는 중");
-      const images=[];for(const p of pages)images.push(await toJpeg(p.blob));
+      const images=[];for(const p of pages)images.push(await toJpeg(await MoarokFiles.blob(p)));
       const v=(await aiRequest("receipt",images,{signal})).values||{},amount=CardLedger.amountValue(v.amount);
       return {source:"ai",values:{date:[CardLedger.normalizeDate(v.date)].filter(Boolean),merchant:[v.merchant].filter(Boolean),
         amount:amount===null?[v.amount].filter(Boolean):[amount],approval:[v.approval].filter(Boolean)}};

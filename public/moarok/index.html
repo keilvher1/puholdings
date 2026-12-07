@@ -1,10 +1,11 @@
 <!doctype html>
-<html lang="ko">
+<html lang="ko" class="checking">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#252044">
   <meta name="description" content="녹취를 회의록으로 정리하고 회의 사진과 회의비 증빙 영수증을 함께 보관하세요.">
+  <meta name="robots" content="noindex, nofollow">
   <title>모아록 · 회의록 작성</title>
   <link rel="icon" href="/icon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/moarok/style.css">
@@ -15,6 +16,7 @@
   <script defer src="/moarok/statement-import.js"></script>
   <script defer src="/moarok/evidence-dashboard.js"></script>
   <script defer src="/moarok/media-library.js"></script>
+  <script defer src="/moarok/shared-sync.js"></script>
   <script defer src="/moarok/app.js"></script>
 </head>
 <body>
@@ -44,7 +46,7 @@
         <button class="navitem" id="navLibrary"><svg><use href="#i-folder"/></svg>회의록 보관함</button>
         <button class="navitem" id="navEvidence"><svg><use href="#i-receipt"/></svg>증빙 현황</button>
       </nav>
-      <div class="sidefoot"><svg><use href="#i-device"/></svg><div>개인 작업 공간<small>이 브라우저에 저장</small></div></div>
+      <div class="sidefoot"><svg><use href="#i-device"/></svg><div>공유 작업 공간<small id="syncStatus" role="status">잠김</small><button type="button" class="lockNow" id="lockNow">잠그기</button></div></div>
     </aside>
     <main>
       <div class="topbar"><span>워크스페이스 <b>/</b> <strong id="crumb">회의록 작성</strong></span><span id="headerDate"></span></div>
@@ -67,12 +69,13 @@
                 <h2>회의 토픽</h2><p>실제로 논의한 토픽을 선택하면 주제와 주요내용 초안이 채워집니다.</p>
                 <div id="topicChoices" class="topicChoices" role="group" aria-label="회의 토픽 선택"></div>
               </section>
-              <details class="capture card transcriptBox"><summary>녹취·메모로 초안 작성</summary>
+              <details class="capture card transcriptBox"><summary>녹취·메모 자동 정리</summary>
                 <div class="transcriptInner">
-                <div class="captureTop"><span class="iconbox"><svg><use href="#i-wave"/></svg></span><h2>녹취로 초안 작성</h2><button class="sample" id="sample">예시 불러오기</button></div>
+                <div class="captureTop"><span class="iconbox"><svg><use href="#i-wave"/></svg></span><h2>녹취·메모 자동 정리</h2><button class="sample" id="sample">예시 불러오기</button></div>
                 <label for="transcript" class="sr">회의 녹취록 또는 메모</label>
                 <textarea id="transcript" rows="4" placeholder="회의 녹취록이나 메모를 붙여 넣으세요."></textarea>
-                <div class="captureBottom"><button class="textbutton" id="importText"><svg><use href="#i-upload"/></svg>텍스트 파일</button><input id="textFile" type="file" accept=".txt,.srt,.vtt,text/plain" hidden><button class="button primary" id="generate"><svg><use href="#i-spark"/></svg>초안 만들기</button></div>
+                <div class="captureBottom"><button class="textbutton" id="importText"><svg><use href="#i-upload"/></svg>텍스트 파일</button><input id="textFile" type="file" accept=".txt,.srt,.vtt,text/plain" hidden><button class="button primary" id="generate"><svg><use href="#i-spark"/></svg>AI로 정리하기</button></div>
+                <p class="aiHint" id="generateHint">AI(Claude)가 녹취를 읽고 주제·일시·참석자·논의·결정·후속 업무로 나눕니다. 정리한 내용은 초안이니 확인한 뒤 저장하세요.</p>
                 </div>
               </details>
               <section class="card formcard">
@@ -109,7 +112,7 @@
         </section>
         <section id="evidence" aria-label="카드 사용 증빙 현황" hidden>
           <div class="evidenceTools"><button class="button primary" id="importStatement"><svg><use href="#i-upload"/></svg>카드 사용내역서 불러오기</button><input type="file" id="statementFile" accept=".xlsx,.xls,.csv,.tsv,.pdf,.jpg,.jpeg,.png,.webp,.heic,.heif" hidden><span>엑셀 · CSV · 스캔 PDF · 사진</span></div>
-          <p class="aiNote">스캔 PDF·사진은 AI(Claude)가 읽도록 사이트 서버를 거쳐 보냅니다. 모아록 서버에는 남기지 않으며, 엑셀·CSV는 이 기기에서만 읽습니다.</p>
+          <p class="aiNote">올린 자료는 비밀번호를 아는 사람이 함께 보는 공유 공간에 저장됩니다. 스캔 PDF·사진은 AI(Claude)가 읽도록 보냅니다.</p>
           <div id="evidenceCounts" class="evCounts"></div>
           <div class="evLayout">
             <div class="evSide"><div class="evList card"><div class="evTop"><h2>카드 사용내역</h2><select id="chargeFilter" aria-label="증빙 상태 필터"><option value="all">전체 거래</option><option value="required">회의록 필요</option><option value="missing">자료 미비</option><option value="ready">대조 대기</option><option value="done">대조 완료</option><option value="deleted">삭제 항목</option></select></div>
@@ -142,6 +145,17 @@
     </main>
   </div>
   <div id="toast" role="status" aria-live="polite"></div>
+  <section id="lockScreen" class="lockScreen" aria-labelledby="lockTitle">
+    <form id="lockForm" class="lockCard" novalidate>
+      <div class="brand"><span class="brandmark" aria-hidden="true"><i></i><i></i><i></i></span>모아록</div>
+      <h1 id="lockTitle">팀 비밀번호를 입력하세요</h1>
+      <p>회의록·카드 사용내역·영수증을 팀이 함께 보는 공유 공간입니다. 한 번 들어오면 이 브라우저에서 30일 동안 열려 있습니다.</p>
+      <label for="lockPassword">비밀번호</label>
+      <input id="lockPassword" type="password" inputmode="numeric" autocomplete="current-password" required>
+      <p id="lockError" class="lockError" role="alert"></p>
+      <button type="submit" class="button primary" id="lockSubmit">들어가기</button>
+    </form>
+  </section>
   <dialog id="chooseSlips"><form method="dialog"><h2>별첨에 넣을 승인전표 선택</h2><div id="slipChoices"></div><div class="dialogActions"><button value="cancel" class="button outline">취소</button><button value="add" class="button primary">선택한 전표 첨부</button></div></form></dialog>
   <dialog id="confirmDialog"><form method="dialog"><h2 id="dialogTitle"></h2><p id="dialogText"></p><div class="dialogActions"><button value="cancel" class="button outline" autofocus>취소</button><button value="yes" class="button primary" id="confirmYes">계속</button><button value="save" class="button primary" id="confirmSave" hidden>저장하고 계속</button></div></form></dialog>
   <dialog id="importDialog" class="importDialog" aria-label="카드 사용내역 가져오기"><div class="evTop"><h2>사용내역 확인</h2><button class="smallbutton" id="closeImport">닫기</button></div><p id="importName"></p><div id="importContents"></div><div class="importFooter"><span id="importStatus" role="status"></span><button class="button primary" id="commitImport">확인한 거래 등록</button></div></dialog>

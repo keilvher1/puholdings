@@ -156,3 +156,21 @@ main{min-width:0}.topbar{height:57px;background:var(--surface);border-bottom:1px
 }
 .slipKeep{display:flex;align-items:center;gap:8px;margin-top:6px;font-size:.88rem;color:var(--text-strong);cursor:pointer}
 .slipKeep input{accent-color:var(--violet);width:16px;height:16px}
+/* 공유 공간: 잠금 화면 · 동기화 상태 · AI 정리 안내 */
+.lockScreen{position:fixed;inset:0;z-index:20;display:grid;place-items:center;padding:24px;background:linear-gradient(165deg,#28223e 0%,#211c35 70%,#28203a 100%)}
+.lockCard{width:min(380px,100%);display:grid;gap:10px;padding:32px 28px 28px;background:var(--surface);border-radius:15px;box-shadow:0 18px 60px #0d081a59;color:var(--ink)}
+.lockCard .brand{color:var(--ink);margin:0 0 12px;font-size:1.4rem}
+.lockCard h1{margin:0;font-size:1.25rem;letter-spacing:-.04em;line-height:1.35}
+.lockCard p{margin:0;color:var(--text-soft);font-size:.9rem;line-height:1.6;word-break:keep-all}
+.lockCard label{margin-top:8px;font-size:.88rem;font-weight:650;color:var(--text-strong)}
+.lockCard input{display:block;width:100%;border:1px solid #dcd9e4;border-radius:8px;padding:12px;font-size:1.15rem;letter-spacing:.3em;color:var(--ink);background:var(--surface)}
+.lockCard .lockError{min-height:1.4em;color:#a3342a;font-size:.86rem}
+.lockCard .button{width:100%;padding:12px}
+html.locked{overflow:hidden}
+html.checking .lockCard{visibility:hidden}
+.sidefoot .lockNow{display:inline-flex;margin-top:8px;border:1px solid #5a4f6e;background:none;color:#d7cfe6;border-radius:6px;padding:4px 9px;font-size:.76rem;font-weight:600;white-space:nowrap}
+.sidefoot .lockNow:hover{background:#39314e;color:#fff}
+.sidefoot small{word-break:keep-all}
+.aiHint{margin:8px 0 0;font-size:.82rem;line-height:1.55;color:var(--text-soft);word-break:keep-all}
+@media print{.lockScreen{display:none!important}}
+::selection{background:#ddd2f7;color:#282139}

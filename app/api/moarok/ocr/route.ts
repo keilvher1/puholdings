@@ -1,12 +1,11 @@
 import Anthropic from "@anthropic-ai/sdk"
 import { NextResponse } from "next/server"
-import { createHash } from "node:crypto"
 import { getDb } from "@/lib/db"
+import { clientKey, fail, fromThisSite, hasMoarokSession, recordAiTokens, reserveAi } from "@/lib/moarok"
 
 // 모아록(public/moarok) AI 문자 인식 — 카드 사용내역서와 카드 영수증을 Claude로 읽는다.
-// 모아록은 로그인 없는 공개 페이지라서
-// - 같은 사이트(모아록 화면)에서 보낸 요청만 받고
-// - 하루 요청 수·입력 토큰에 상한을 둔다(moarok_ocr_usage, 접속 IP는 해시로만 저장).
+// - 모아록 접속 비밀번호를 넣은 브라우저(moarok_token 쿠키)의 같은 사이트 요청만 받고
+// - 하루 요청 수·입력 토큰에 상한을 둔다(moarok_ocr_usage — 회의록 정리와 함께 센다, 접속 IP는 해시로만 저장).
 // 결과는 제안이다. 모아록 화면에서 사람이 원본과 대조한 뒤 등록하고, 이 라우트는 아무것도 저장하지 않는다.
 // 실패하면 화면은 기기 안 문자 인식(tesseract)으로 이어서 읽는다.
 
@@ -20,19 +19,9 @@ const MAX_IMAGES = 6
 // PDF는 이 쪽 수까지만 통째로 보낸다. 509쪽 승인전표 PDF를 통째로 보내자 요청 한 번에 입력 90만 토큰이 들고
 // 답이 길이 한도에서 잘렸다(2026-12-07). 긴 문서는 화면이 쪽별 이미지로 나눠 보낸다.
 const MAX_PDF_PAGES = 20
-const CLIENT_DAILY_REQUESTS = positiveInt(process.env.MOAROK_OCR_CLIENT_DAILY, 200)
-const DAILY_REQUESTS = positiveInt(process.env.MOAROK_OCR_DAILY, 1000)
-const DAILY_INPUT_TOKENS = positiveInt(process.env.MOAROK_OCR_DAILY_TOKENS, 5_000_000)
 
 type Mode = "statement" | "receipt"
 type MediaType = "application/pdf" | "image/jpeg" | "image/png" | "image/webp" | "image/gif"
-type Sql = NonNullable<ReturnType<typeof getDb>>
-
-function positiveInt(value: string | undefined, fallback: number): number {
-  const n = Number(value)
-  return Number.isSafeInteger(n) && n > 0 ? n : fallback
-}
-
 const text = { type: "string" } as const
 const SCHEMAS: Record<Mode, Record<string, unknown>> = {
   statement: {
@@ -80,10 +69,6 @@ const SYSTEM: Record<Mode, string> = {
   ].join("\n"),
 }
 
-function fail(status: number, error: string, extra?: Record<string, unknown>) {
-  return NextResponse.json({ error, ...extra }, { status })
-}
-
 // 화면이 보낸 형식을 믿지 않고 파일 첫 바이트로 종류를 정한다.
 function mediaTypeOf(bytes: Uint8Array): MediaType | null {
   const ascii = (from: number, to: number) => String.fromCharCode(...bytes.subarray(from, to))
@@ -95,7 +80,6 @@ function mediaTypeOf(bytes: Uint8Array): MediaType | null {
   return null
 }
 
-// 같은 사이트의 모아록 화면에서 보낸 요청만 받는다(브라우저는 POST에 Origin을 붙인다).
 // 페이지 트리의 /Count 중 가장 큰 값. 객체 스트림으로 압축된 PDF는 못 찾을 수 있다(그때는 본문 크기 한도만 적용).
 function pdfPageCount(bytes: Uint8Array): number {
   const text = Buffer.from(bytes).toString("latin1")
@@ -106,59 +90,11 @@ function pdfPageCount(bytes: Uint8Array): number {
   return pages
 }
 
-function fromThisSite(request: Request): boolean {
-  const origin = request.headers.get("origin")
-  const host = request.headers.get("x-forwarded-host") ?? request.headers.get("host")
-  if (!origin || !host) return false
-  try {
-    return new URL(origin).host === host
-  } catch {
-    return false
-  }
-}
-
-function clientKey(request: Request): string {
-  const ip =
-    request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
-    request.headers.get("x-real-ip")?.trim() ||
-    "unknown"
-  return createHash("sha256").update(ip).digest("hex").slice(0, 32)
-}
-
-// 요청 1건을 먼저 세고(동시 요청이 상한을 함께 넘지 않도록) 오늘 합계를 확인한다.
-async function reserve(sql: Sql, client: string): Promise<string | null> {
-  const [mine] = await sql`
-    INSERT INTO moarok_ocr_usage (day, client, requests)
-    VALUES ((now() AT TIME ZONE 'Asia/Seoul')::date, ${client}, 1)
-    ON CONFLICT (day, client)
-    DO UPDATE SET requests = moarok_ocr_usage.requests + 1, updated_at = now()
-    RETURNING requests`
-  const [all] = await sql`
-    SELECT COALESCE(SUM(requests), 0) AS requests, COALESCE(SUM(input_tokens), 0) AS input_tokens
-    FROM moarok_ocr_usage
-    WHERE day = (now() AT TIME ZONE 'Asia/Seoul')::date`
-  if (Number(mine.requests) > CLIENT_DAILY_REQUESTS) {
-    return "오늘 이 접속 위치에서 쓸 수 있는 AI 인식 횟수를 모두 썼습니다."
-  }
-  if (Number(all.requests) > DAILY_REQUESTS || Number(all.input_tokens) > DAILY_INPUT_TOKENS) {
-    return "오늘 AI 인식 사용량이 많아 잠시 멈췄습니다."
-  }
-  return null
-}
-
-async function recordTokens(sql: Sql, client: string, usage: { input_tokens: number; output_tokens: number }) {
-  await sql`
-    UPDATE moarok_ocr_usage
-    SET input_tokens = input_tokens + ${usage.input_tokens},
-        output_tokens = output_tokens + ${usage.output_tokens},
-        updated_at = now()
-    WHERE day = (now() AT TIME ZONE 'Asia/Seoul')::date AND client = ${client}`
-}
-
 const str = (v: unknown) => (typeof v === "string" ? v.trim() : "")
 
 export async function POST(request: Request) {
   if (!fromThisSite(request)) return fail(403, "모아록 화면에서만 사용할 수 있습니다.")
+  if (!(await hasMoarokSession(request))) return fail(401, "비밀번호를 입력해 주세요.", { locked: true, fallback: false })
   if (!process.env.ANTHROPIC_API_KEY) {
     return fail(503, "AI 문자 인식이 아직 설정되지 않았습니다.", { needs_setup: true })
   }
@@ -211,7 +147,7 @@ export async function POST(request: Request) {
   const client = clientKey(request)
   if (sql) {
     try {
-      const limited = await reserve(sql, client)
+      const limited = await reserveAi(sql, client)
       if (limited) return fail(429, limited, { fallback: true })
     } catch (e) {
       console.error("[moarok/ocr] usage check failed", e)
@@ -254,7 +190,7 @@ export async function POST(request: Request) {
   }
 
   if (sql) {
-    await recordTokens(sql, client, response.usage).catch((e) => console.error("[moarok/ocr] usage record failed", e))
+    await recordAiTokens(sql, client, response.usage).catch((e) => console.error("[moarok/ocr] usage record failed", e))
   }
   if (response.stop_reason === "refusal") {
     return fail(422, "이 문서는 AI가 읽을 수 없습니다.", { fallback: true })

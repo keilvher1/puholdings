@@ -63,7 +63,10 @@
         }
       }
     }
-    const cacheUrl=item=>{if(!urls.has(item.id))urls.set(item.id,URL.createObjectURL(item.blob));return urls.get(item.id);};
+    const cacheUrl=item=>{
+      if(!(item.blob instanceof Blob))return MoarokFiles.url(item);
+      if(!urls.has(item.id))urls.set(item.id,URL.createObjectURL(item.blob));return urls.get(item.id);
+    };
     function button(label,fn,cls="smallbutton"){const b=el("button",cls,label);b.type="button";b.onclick=fn;return b;}
     function fileInput(accept,multiple,fn){const input=el("input");input.type="file";input.accept=accept;input.multiple=multiple;input.hidden=true;
       input.onchange=()=>{const files=Array.from(input.files);input.value="";if(files.length)void run(()=>fn(files));};return input;}
