@@ -51,7 +51,7 @@
       <div class="content">
         <header class="pagehead">
           <div><h1 id="pageTitle">회의록 작성</h1><p id="pageIntro">회의 내용을 정리하고, 사진과 영수증을 한 문서에 담으세요.</p></div>
-          <div class="headbuttons"><button class="button primary" id="save"><svg><use href="#i-save"/></svg>회의록 저장</button><button class="button primary" id="newDoc" hidden><svg><use href="#i-plus"/></svg>새 회의록</button></div>
+          <div class="headbuttons"><button class="button primary" id="save"><svg><use href="#i-save"/></svg>회의록 저장</button><button class="button outline" id="newDoc" hidden><svg><use href="#i-plus"/></svg>새 회의록</button></div>
         </header>
         <details id="mediaSetup" class="mediaSetup card">
           <summary>사진·영수증 자료 연결 <span id="mediaCount"></span></summary>
@@ -99,11 +99,17 @@
           </div>
         </section>
         <section id="library" hidden>
-          <label class="searchbox"><svg><use href="#i-search"/></svg><input type="search" id="search" aria-label="회의록 검색" placeholder="주제 또는 참석자로 검색"></label>
-          <div id="records"></div>
+          <div class="libSplit">
+            <div class="libList">
+              <label class="searchbox"><svg><use href="#i-search"/></svg><input type="search" id="search" aria-label="회의록 검색" placeholder="주제 또는 참석자로 검색"></label>
+              <div id="records"></div>
+            </div>
+            <div id="libraryPaneSlot" class="paneSlot"></div>
+          </div>
         </section>
         <section id="evidence" aria-label="카드 사용 증빙 현황" hidden>
-          <div class="evidenceTools"><button class="button primary" id="importStatement"><svg><use href="#i-upload"/></svg>카드 사용내역서 불러오기</button><input type="file" id="statementFile" accept=".xlsx,.xls,.csv,.tsv,.pdf,.jpg,.jpeg,.png,.webp" hidden><span>엑셀 · CSV · 스캔 PDF · 사진</span></div>
+          <div class="evidenceTools"><button class="button primary" id="importStatement"><svg><use href="#i-upload"/></svg>카드 사용내역서 불러오기</button><input type="file" id="statementFile" accept=".xlsx,.xls,.csv,.tsv,.pdf,.jpg,.jpeg,.png,.webp,.heic,.heif" hidden><span>엑셀 · CSV · 스캔 PDF · 사진</span></div>
+          <p class="aiNote">스캔 PDF·사진은 AI(Claude)가 읽도록 사이트 서버를 거쳐 보냅니다. 모아록 서버에는 남기지 않으며, 엑셀·CSV는 이 기기에서만 읽습니다.</p>
           <div id="evidenceCounts" class="evCounts"></div>
           <div class="evLayout">
             <div class="evSide"><div class="evList card"><div class="evTop"><h2>카드 사용내역</h2><select id="chargeFilter" aria-label="증빙 상태 필터"><option value="all">전체 거래</option><option value="required">회의록 필요</option><option value="missing">자료 미비</option><option value="ready">대조 대기</option><option value="done">대조 완료</option><option value="deleted">삭제 항목</option></select></div>
@@ -112,12 +118,30 @@
             </div>
             <section class="card evInbox"><div class="evTop"><h2>미배정 영수증</h2><button class="smallbutton" id="addInbox">파일 추가</button></div><div id="receiptInbox"></div></section></div>
             <section class="card evDetail" id="chargeDetail" aria-label="선택한 거래의 증빙"></section>
+            <div id="evidencePaneSlot" class="paneSlot" hidden></div>
           </div>
+        </section>
+        <section id="docPane" class="docPane" aria-labelledby="paneTitle" data-state="empty" hidden>
+          <div class="paneEmpty">
+            <svg aria-hidden="true"><use href="#i-paper"/></svg>
+            <h2 id="paneEmptyTitle">회의록을 고르세요</h2>
+            <p id="paneEmptyText">왼쪽 목록에서 회의록을 누르면 이 자리에서 바로 읽고 고칠 수 있습니다.</p>
+            <button type="button" class="button primary" id="paneNew" hidden><svg><use href="#i-plus"/></svg>새 회의록</button>
+          </div>
+          <div class="paneBar">
+            <div class="paneHeading"><h2 id="paneTitle" tabindex="-1">새 회의록</h2><p id="paneMeta"></p></div>
+            <div class="paneTools">
+              <div class="paneMode" role="group" aria-label="보기 방식"><button type="button" id="paneEdit" aria-pressed="true"><svg><use href="#i-edit"/></svg>편집</button><button type="button" id="panePreview" aria-pressed="false"><svg><use href="#i-eye"/></svg>미리보기</button></div>
+              <button type="button" class="button outline" id="panePrint"><svg><use href="#i-print"/></svg>인쇄</button>
+              <div class="paneActions" id="paneActions"><button type="button" class="button outline" id="paneClose" aria-label="회의록 닫기">닫기</button></div>
+            </div>
+          </div>
+          <div class="paneBody" id="paneBody"><p class="paneCharge" id="paneCharge" hidden></p></div>
         </section>
       </div>
     </main>
   </div>
-  <div id="toast" role="status" aria-live="polite" hidden></div>
+  <div id="toast" role="status" aria-live="polite"></div>
   <dialog id="chooseSlips"><form method="dialog"><h2>별첨에 넣을 승인전표 선택</h2><div id="slipChoices"></div><div class="dialogActions"><button value="cancel" class="button outline">취소</button><button value="add" class="button primary">선택한 전표 첨부</button></div></form></dialog>
   <dialog id="confirmDialog"><form method="dialog"><h2 id="dialogTitle"></h2><p id="dialogText"></p><div class="dialogActions"><button value="cancel" class="button outline" autofocus>취소</button><button value="yes" class="button primary" id="confirmYes">계속</button></div></form></dialog>
   <dialog id="importDialog" class="importDialog" aria-label="카드 사용내역 가져오기"><div class="evTop"><h2>사용내역 확인</h2><button class="smallbutton" id="closeImport">닫기</button></div><p id="importName"></p><div id="importContents"></div><div class="importFooter"><span id="importStatus" role="status"></span><button class="button primary" id="commitImport">확인한 거래 등록</button></div></dialog>

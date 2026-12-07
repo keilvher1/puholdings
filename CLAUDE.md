@@ -65,3 +65,13 @@
   라우트에서는 `lib/messenger-notify.ts`의 `notify*()` 한 줄만 부른다(`after()`로 응답 후 실행, 실패해도 본 작업은 성공).
   현재 연결: 공개 문의 접수, 데스크톱 앱 증빙 도착(3분 안 연속 도착은 대기 건수 요약), 관리비 청구서 발행.
 - 웹훅 수신(`/api/messenger/hooks/{token}`)만 세션 없이 토큰으로 인증한다(상수 시간 비교, 분당 60건, 본문 5000자).
+
+### 11. 모아록 (`/moarok`, 회의록·회의비 증빙 정적 앱)
+- `public/moarok/`의 정적 HTML·JS(빌드 없음)를 `next.config.mjs` rewrites로 `/moarok`에 연다. 자원 경로는 `/moarok/…` 절대 경로.
+  회의록·증빙 데이터는 방문자 브라우저 IndexedDB에만 저장되고 서버에 올라가지 않는다(로그인 없음).
+- 보관함·증빙 현황에서 회의록은 화면을 옮기지 않고 목록 옆 패널(`#docPane`, 휴대폰은 시트)에서 연다. 편집기 `#editor`와 저장 버튼은 하나뿐이라
+  `openPane()`/`closePane()`이 패널 안팎으로 옮긴다 — 새 화면 진입 경로도 `setView()`·`openPane()`을 거친다.
+- **AI 문자 인식은 `app/api/moarok/ocr` 하나로만** Claude(`@anthropic-ai/sdk`, 기본 `claude-opus-5-5`, `MOAROK_OCR_MODEL`로 변경)를 부른다.
+  카드 사용내역서(`mode=statement`)·카드 영수증(`mode=receipt`)을 JSON 스키마 구조화 출력으로 읽고, 결과는 **제안**이다(사람이 원본과 대조한 뒤 등록).
+  공개 페이지라 같은 사이트 Origin만 받고, 하루 상한(접속지별 요청·전체 요청·입력 토큰, `moarok_ocr_usage`)을 둔다. 요청 본문은 4MB 이하(화면이 JPEG로 줄여 보냄).
+- `ANTHROPIC_API_KEY`가 없거나 한도·오류면 503/429/422 + `fallback: true` — 화면은 기기 안 tesseract 인식으로 이어 간다(정확도 낮음 안내).

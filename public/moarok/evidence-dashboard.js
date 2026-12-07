@@ -39,7 +39,7 @@
     return matches.length === 1 ? matches[0] : unclearExpense;
   }
 
-  window.createEvidenceDashboard=({db,el,icon,notify,openRecord,startMeeting,confirmChange})=>{
+  window.createEvidenceDashboard=({db,el,icon,notify,openRecord,startMeeting,confirmChange,leavePane=async()=>true,paneOpen=()=>false})=>{
     const $=id=>document.getElementById(id),store=createEvidenceStore(db),F=EvidenceFiles;
     let state={rows:[],docs:[],files:[],sources:[]},selected="",page=0,serial=0;
     const urls=new Map(),reading=new Set(),money=n=>Number(n).toLocaleString("ko-KR")+"원",listSize=15;
@@ -120,24 +120,26 @@
     function block(title){
       const node=el("section","detailBlock");node.append(el("h3","",title));return node;
     }
-    const fileTypes=".pdf,.png,.jpg,.jpeg,.webp";
+    const fileTypes=".pdf,.png,.jpg,.jpeg,.webp,.heic,.heif";
     function receiptComparison(file,row){
       const panel=el("section","comparison");
       if(!file.readValues){
-        const busy=reading.has(file.id),read=button(busy?"영수증 읽는 중…":"영수증 값 읽어 대조",()=>run(async()=>{
+        const busy=reading.has(file.id),read=button(busy?"영수증 읽는 중…":"AI로 영수증 읽어 대조",()=>run(async()=>{
           if(reading.has(file.id))return;
           reading.add(file.id);read.disabled=true;read.textContent="영수증 읽는 중…";
           try{
-            const raw=await F.recognize(file.pages||[file],msg=>{read.textContent=msg;},new AbortController().signal);
-            const values=CardLedger.receiptValues(raw);
+            const {values,source}=await F.readReceipt(file,msg=>{read.textContent=msg;},new AbortController().signal);
+            if(source!=="ai")notify("AI 인식을 쓰지 못해 이 기기에서 읽었습니다. 인식값을 영수증 원본과 꼭 대조해 주세요.");
             await store.change(row.id,async(r,stores)=>{
               const rec=await store.request(stores("approvalFiles").get(file.id));if(!rec||rec.chargeId!==row.id)throw new Error("영수증 연결이 변경되었습니다.");
-              rec.readValues=values;stores("approvalFiles").put(rec);
+              rec.readValues=values;rec.readSource=source;stores("approvalFiles").put(rec);
             });
           }finally{reading.delete(file.id);await refresh();}
-        }));read.disabled=busy;panel.append(read);return panel;
+        }));read.disabled=busy;read.title="영수증 이미지를 AI(Claude)가 읽도록 사이트 서버를 거쳐 보냅니다. 모아록 서버에는 남기지 않습니다.";panel.append(read);return panel;
       }
-      const details=el("details");details.open=true;details.append(el("summary","","내역서와 영수증 인식값 비교"));
+      const details=el("details");details.open=true;
+      const via={ai:" · AI 인식",local:" · 기기 인식(정확도 낮음)"}[file.readSource]||"";
+      details.append(el("summary","","내역서와 영수증 인식값 비교"+via));
       const table=el("table","compareTable"),head=el("tr");["항목","내역서","영수증 인식값","결과"].forEach(h=>head.append(el("th","",h)));const body=el("tbody");body.append(head);
       for(const [key,label] of [["date","거래일"],["merchant","가맹점"],["amount","금액"],["approval","승인번호"]]){
         const values=file.readValues[key]||[],expected=row[key],format=v=>key==="amount"&&typeof v==="number"?money(v):String(v);
@@ -145,7 +147,11 @@
         const unclear=values.length!==1||expected===""||(key==="amount"&&typeof values[0]!=="number");
         const tr=el("tr");for(const v of [label,expected===""?"미기재":format(expected),values.map(format).join(" / ")||"미인식",unclear?"확인 필요":same?"일치":"표기 차이"])tr.append(el("td","",v));body.append(tr);
       }
-      table.append(body);details.append(table);panel.append(details);return panel;
+      const again=button("다시 읽기",()=>run(async()=>{
+        await store.change(row.id,async(r,stores)=>{const rec=await store.request(stores("approvalFiles").get(file.id));if(rec){delete rec.readValues;delete rec.readSource;stores("approvalFiles").put(rec);}});
+        await refresh();
+      }));
+      table.append(body);details.append(table,again);panel.append(details);return panel;
     }
     function renderInbox(){
       const host=$("receiptInbox");host.replaceChildren();
@@ -204,7 +210,7 @@
       actions.append(external,button("완성된 PDF 연결",()=>external.click()));meeting.append(actions);host.append(meeting);
       const receipts=block("카드승인 영수증");
       const input=fileInput(fileTypes,true,fs=>receive(fs,row.id)),zone=button("파일 또는 미배정 영수증을 여기에 놓으세요",()=>input.click(),"uploadArea evidenceDrop");
-      zone.append(el("small","","PDF, JPG, PNG, WebP · 클릭해서 선택"));receipts.append(input,zone);
+      zone.append(el("small","","PDF, JPG, PNG, WebP, HEIC · 클릭해서 선택"));receipts.append(input,zone);
       dropZone(zone,fs=>receive(fs,row.id),async id=>{await store.assignFile(id,null,row.id);await refresh();});
       for(const file of store.filesFor(row,state.files)){
         const wrap=el("div","inboxItem");wrap.append(preview(file),button("파일함으로",()=>run(async()=>{await store.assignFile(file.id,row.id,null);await refresh();})));receipts.append(wrap,receiptComparison(file,row));
@@ -218,9 +224,9 @@
       }
       host.append(receipts);
       const photos=block("회의 사진 · 별첨 1");
-      const photoInput=fileInput("image/jpeg,image/png,image/webp",true,async files=>{
+      const photoInput=fileInput("image/jpeg,image/png,image/webp,.heic,.heif",true,async files=>{
         const accepted=[];
-        for(const f of files){if(await F.kind(f)!=="image")throw new Error("회의 사진은 JPG, PNG 또는 WebP를 선택하세요.");accepted.push(await F.attachment(f));}
+        for(const f of files){const k=await F.kind(f);if(k!=="image"&&k!=="convertible")throw new Error("회의 사진은 JPG, PNG, WebP 또는 아이폰 HEIC 사진을 선택하세요.");accepted.push(await F.attachment(f));}
         await saveChange(row.id,r=>{r.meetingPhotos=[...(r.meetingPhotos||[]),...accepted];});
       });
       photos.append(photoInput,button("회의 사진 추가",()=>photoInput.click()));
@@ -246,17 +252,18 @@
       });
       const metrics=$("evidenceCounts");metrics.replaceChildren();
       for(const [key,label] of [["required","회의록 필요"],["missing","자료 미비"],["ready","대조 대기"],["done","대조 완료"]]){
-        const tile=button("",()=>{$("chargeFilter").value=key;page=0;render();},"evMetric "+key);tile.append(el("span","",label),el("strong","",String(counts[key])));metrics.append(tile);
+        const tile=button("",()=>run(async()=>{if(!await leavePane())return;$("chargeFilter").value=key;page=0;render();}),"evMetric "+key);tile.append(el("span","",label),el("strong","",String(counts[key])));metrics.append(tile);
       }
       const query=$("chargeSearch").value.trim().toLowerCase(),filter=$("chargeFilter").value;
       const matches=rows.filter(({r,st})=>Boolean(r.deletedAt)===(filter==="deleted")&&(filter==="all"||filter==="required"&&r.required||st.stage===filter)&&(r.merchant+" "+r.approval+" "+r.date).toLowerCase().includes(query)).sort((a,b)=>b.r.date.localeCompare(a.r.date)||a.r.merchant.localeCompare(b.r.merchant));
       page=Math.max(0,Math.min(page,Math.ceil(matches.length/listSize)-1));
       const visible=matches.slice(page*listSize,(page+1)*listSize);
-      if(!visible.some(x=>x.r.id===selected))selected=visible[0]?.r.id||"";
+      // 회의록 패널이 열려 있으면 그 패널의 거래를 계속 고른 상태로 둔다(검색·필터로 목록이 바뀌어도).
+      if(!paneOpen()&&!visible.some(x=>x.r.id===selected))selected=visible[0]?.r.id||"";
       const list=$("chargeList");list.replaceChildren();
       if(!matches.length)list.append(el("p","empty",state.rows.length?"조건에 맞는 거래가 없습니다.":"카드 사용내역서를 불러오면 거래별로 회의록 필요 여부를 체크할 수 있습니다."));
       for(const {r,st} of visible){
-        const line=el("div","chargeRow"+(r.id===selected?" chosen":"")),pick=button("",()=>{selected=r.id;render();},"chargePick");
+        const line=el("div","chargeRow"+(r.id===selected?" chosen":"")),pick=button("",()=>run(async()=>{if(r.id!==selected&&!await leavePane())return;selected=r.id;render();}),"chargePick");
         const suggestion = suggestExpense(r);
         const merchantLine = el("span","chargeMerchant");
         const badge = el("small","expenseBadge "+suggestion.kind,suggestion.label);
@@ -266,11 +273,12 @@
         line.append(pick);
         if(!r.deletedAt){
           const label=el("label","needsCheck"),check=el("input");check.type="checkbox";check.checked=r.required;
-          check.setAttribute("aria-label",r.merchant+" 회의록 필요");check.onchange=()=>run(()=>saveChange(r.id,row=>{row.required=check.checked;row.review="";selected=row.id;}));
+          check.setAttribute("aria-label",r.merchant+" 회의록 필요");check.onchange=()=>run(()=>saveChange(r.id,row=>{row.required=check.checked;row.review="";if(!paneOpen())selected=row.id;}));
           label.append(check,document.createTextNode("회의록 필요"));line.append(label);
         }
         const deleting=!r.deletedAt;
         const action=button(deleting?"×":"복구",()=>run(async()=>{
+          if(r.id===selected&&!await leavePane())return;
           await store.setDeleted(r.id,deleting);await refresh();
           notify(deleting?"목록에서 삭제했습니다. ‘삭제 항목’에서 복구할 수 있습니다.":"전체 거래에 복구했습니다.");
         }),deleting?"removeCharge":"smallbutton");

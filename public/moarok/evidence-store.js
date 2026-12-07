@@ -142,7 +142,7 @@
         const rows=chargeId?[await request(store("charges").get(chargeId))].filter(r=>r&&!r.deletedAt):await request(store("charges").index("meetingId").getAll(docId));
         const sets=await Promise.all(rows.map(row=>request(store("approvalFiles").index("chargeId").getAll(row.id))));
         return {receipts:sets.flat().sort((a,b)=>a.name.localeCompare(b.name)),photos:rows.flatMap(r=>r.meetingPhotos||[]),
-          charges:rows.map(({date,amount,approval})=>({date,amount,approval}))};
+          charges:rows.map(({date,amount,approval,merchant})=>({date,amount,approval,merchant}))};
       });
     }
     async function review(id,expected){

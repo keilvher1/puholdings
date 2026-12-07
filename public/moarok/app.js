@@ -25,13 +25,16 @@
     return svg;
   }
   function notify(msg) {
-    clearTimeout(toastTimer); $("toast").textContent=msg; $("toast").hidden=false;
-    toastTimer=setTimeout(()=>{$("toast").hidden=true;},4500);
+    // 알림 상자는 늘 두고 글자만 바꾼다 — 화면 읽기 프로그램이 저장·오류 알림을 놓치지 않는다.
+    clearTimeout(toastTimer); const toast=$("toast"); toast.textContent=msg; toast.classList.add("show");
+    toastTimer=setTimeout(clearToast,4500);
   }
-  async function confirmChange(title, message, yes) {
+  function clearToast(){clearTimeout(toastTimer);$("toast").classList.remove("show");$("toast").textContent="";}
+  async function confirmChange(title, message, yes, {danger=false}={}) {
     const dialog = $("confirmDialog");
     if (dialog.open) return false;
     $("dialogTitle").textContent=title; $("dialogText").textContent=message; $("confirmYes").textContent=yes;
+    $("confirmYes").className="button "+(danger?"danger":"primary");
     dialog.returnValue="";
     return new Promise(resolve=>{
       dialog.addEventListener("close",()=>resolve(dialog.returnValue==="yes"),{once:true});
@@ -110,7 +113,13 @@
     });
   }
   const markDirty=()=>{dirty=true;setStatus();};
-  const setStatus=()=>{$("saveStatus").textContent=dirty?"저장 전 변경 사항":doc.rev?"이 기기에 저장됨":"새 문서";};
+  const setStatus=()=>{
+    $("saveStatus").textContent=dirty?"저장 전 변경 사항":doc.rev?"이 기기에 저장됨":"아직 저장하지 않음";
+    // 저장 버튼이 곧 저장 상태 표시다: 고친 것이 없으면 조용한 "저장됨"으로 바뀐다.
+    const saved=!dirty&&!!doc.rev,button=$("save");
+    button.classList.toggle("primary",!saved);button.classList.toggle("outline",saved);button.lastChild.textContent=saved?"저장됨":"회의록 저장";
+    syncPane();
+  };
   function dateLabel(value) {
     if (!value) return "";
     const [y,m,d]=value.split("-").map(Number);
@@ -196,7 +205,7 @@
   }
   async function refreshLinked(strict=false){
     const id=doc.id,turn=++linkedVersion;
-    try{const assets=await dashboard.linkedAssets(id,pendingCharge?.id);if(doc.id===id&&turn===linkedVersion){linkedFiles=assets.receipts;linkedPhotos=assets.photos;linkedCharges=assets.charges;renderUploads();refreshPreview();}}
+    try{const assets=await dashboard.linkedAssets(id,pendingCharge?.id);if(doc.id===id&&turn===linkedVersion){linkedFiles=assets.receipts;linkedPhotos=assets.photos;linkedCharges=assets.charges;renderUploads();refreshPreview();syncPane();}}
     catch(e){if(strict)throw e;notify("거래에 연결된 영수증을 불러오지 못했습니다. 다른 모아록 탭을 확인해 주세요.");}
   }
   function refreshPreview() {$("previewSheets").replaceChildren(renderPaper());}
@@ -205,6 +214,8 @@
     $("tabBody").setAttribute("aria-pressed",String(!files));$("tabFiles").setAttribute("aria-pressed",String(files));
     $("bodyFields").hidden=files;$("fileFields").hidden=!files;
   }
+  // 모아록이 만든 한국어 안내만 덧붙인다(브라우저의 영어 오류문은 빼고 파일 이름만).
+  const reason=(file,e)=>file.name+(/[가-힣]/.test(e?.message||"")?" — "+e.message:"");
   async function addFiles(part, files) {
     const target=doc, accepted=[], rejected=[];
     for (const file of files) {
@@ -223,20 +234,17 @@
             }
           }
           accepted.push(await EvidenceFiles.attachment(file,notify));
-        }catch(e){rejected.push(file.name);}
+        }catch(e){rejected.push(reason(file,e));}
         continue;
       }
       let image, temporary;
       try {
-        const bytes=new Uint8Array(await file.slice(0,12).arrayBuffer());
-        const isJpeg=bytes[0]===255 && bytes[1]===216 && bytes[2]===255;
-        const isPng=[137,80,78,71,13,10,26,10].every((b,i)=>bytes[i]===b);
-        const isWebp=String.fromCharCode(...bytes.slice(0,4))==="RIFF" && String.fromCharCode(...bytes.slice(8,12))==="WEBP";
-        if (!isJpeg && !isPng && !isWebp) throw new Error();
-        image=new Image();temporary=URL.createObjectURL(file);image.src=temporary;
+        // JPG·PNG·WebP는 그대로, 아이폰 HEIC 등은 브라우저가 열 수 있으면 JPG로 바꿔 받는다.
+        const photo=await EvidenceFiles.normalizeImage(file);
+        image=new Image();temporary=URL.createObjectURL(photo);image.src=temporary;
         await image.decode();
-        accepted.push({id:crypto.randomUUID(),name:file.name,blob:file});
-      } catch {rejected.push(file.name);}
+        accepted.push({id:crypto.randomUUID(),name:photo.name,blob:photo});
+      } catch(e) {rejected.push(reason(file,e));}
       finally {if(temporary) URL.revokeObjectURL(temporary);}
     }
     if(target!==doc) return;
@@ -260,8 +268,8 @@
       head.append(icon(part.icon),el("h3","","별첨 "+part.num+" · "+part.title));
       const pick=el("button","uploadArea"),input=el("input");
       const isReceipt=part.key==="receipts";
-      pick.type="button";pick.append(icon("plus"),el("span","",part.title+" 추가"),el("small","",(isReceipt?"PDF, ":"")+"JPG, PNG, WebP · 끌어놓거나 선택"));
-      input.type="file";input.accept=(isReceipt?"application/pdf,":"")+"image/jpeg,image/png,image/webp";input.multiple=true;input.hidden=true;
+      pick.type="button";pick.append(icon("plus"),el("span","",part.title+" 추가"),el("small","",(isReceipt?"PDF, ":"")+"JPG, PNG, WebP, HEIC · 끌어놓거나 선택"));
+      input.type="file";input.accept=(isReceipt?"application/pdf,":"")+"image/jpeg,image/png,image/webp,.heic,.heif";input.multiple=true;input.hidden=true;
       input.onchange=()=>{if(input.files.length)void addFiles(part,Array.from(input.files));input.value="";};
       pick.onclick=()=>input.click();
       pick.ondragover=e=>{e.preventDefault();pick.classList.add("dragover");};
@@ -290,17 +298,127 @@
   }
   function loadDoc(record) {
     for (const url of urls.values()) URL.revokeObjectURL(url);
-    urls.clear();doc={...emptyDoc(),...record};dirty=false;pendingCharge=null;linkedFiles=[];linkedPhotos=[];linkedCharges=[];linkedVersion++;photoVersion++;
+    urls.clear();doc={...emptyDoc(),...record};dirty=false;pendingCharge=null;linkedFiles=[];linkedPhotos=[];linkedCharges=[];linkedVersion++;photoVersion++;clearToast();
     for (const key of fieldIds) $(key).value=doc[key] || "";
     setStatus();switchTab(false);renderAffiliations();renderTopics();renderUploads();refreshPreview();void matchPhotos();if(doc.rev)void refreshLinked();
   }
+  // ---- 회의록 패널: 보관함·증빙 현황에서는 화면을 옮기지 않고 목록 옆(휴대폰은 위로 덮는 시트)에서 회의록을 읽고 고친다.
+  // 편집기(#editor)와 저장 버튼은 하나뿐이라 패널을 열 때 패널 안으로 옮기고, 닫을 때 제자리로 돌려놓는다.
+  const editorHome=document.createComment("editor"),saveHome=document.createComment("save");
+  $("editor").before(editorHome);$("save").before(saveHome);
+  const sheetQuery=matchMedia("(max-width: 899px)");
+  let paneHost="",paneReturn=null,paneHistory=false,lastMode="preview",isolated=[];
+  const editorShown=()=>view==="editor"||!!paneHost;
+  const titleOf=()=>doc.topic.trim()||(doc.rev?"제목 없는 회의록":"새 회의록");
+  function syncPane(){
+    if(!paneHost)return;
+    $("paneTitle").textContent=titleOf();
+    $("paneMeta").textContent=[dateLabel(doc.date),dirty?"저장 전 변경 사항":doc.rev?"이 기기에 저장됨":"아직 저장하지 않음"].filter(Boolean).join(" · ");
+    $("docPane").dataset.saved=doc.rev?"yes":"no";
+    // 이 회의록이 어느 카드 사용 건의 증빙인지 — 저장 전이면 연결될 건, 저장 뒤면 연결된 건.
+    const charge=pendingCharge||linkedCharges[0],box=$("paneCharge");
+    box.hidden=!charge;
+    if(charge){
+      const amount=Number.isFinite(Number(charge.amount))&&charge.amount!==""?Number(charge.amount).toLocaleString("ko-KR")+"원":"";
+      const more=!pendingCharge&&linkedCharges.length>1?" 외 "+(linkedCharges.length-1)+"건":"";
+      box.replaceChildren(el("b","",pendingCharge?"저장하면 이 카드 사용 건과 연결":"연결된 카드 사용"),
+        el("span","",[charge.merchant,dateLabel(charge.date),amount,charge.approval&&"승인 "+charge.approval].filter(Boolean).join(" · ")+more));
+    }
+    markRows();
+  }
+  // 보관함 목록에서 패널에 열린 줄을 표시하고, 저장 안 한 새 회의록은 맨 위 "작성 중" 줄로 보여 준다.
+  const draftShown=()=>!doc.rev&&(dirty||paneHost==="library");
+  function markRows(){
+    if(view!=="library")return;
+    if(draftShown()!==!!$("records").querySelector(".record.draft"))return renderRecords();
+    const draftTitle=$("records").querySelector(".record.draft strong");if(draftTitle)draftTitle.textContent=titleOf();
+    for(const row of $("records").querySelectorAll(".record")){
+      const open=row.querySelector(".recordOpen"),on=paneHost==="library"&&(row.classList.contains("draft")||open.dataset.id===doc.id);
+      row.classList.toggle("selected",on);row.classList.toggle("unsaved",on&&dirty);
+      if(on)open.setAttribute("aria-current","true");else open.removeAttribute("aria-current");
+    }
+  }
+  function setPaneMode(mode,remember=false){
+    $("docPane").dataset.mode=mode;if(remember)lastMode=mode;
+    $("paneEdit").setAttribute("aria-pressed",String(mode==="edit"));$("panePreview").setAttribute("aria-pressed",String(mode==="preview"));
+  }
+  // 휴대폰 시트는 대화상자처럼: 뒤 화면을 inert로 막고(키보드·화면 읽기 초점이 뒤로 새지 않게) 뒤로 가기로 닫힌다.
+  function applySheet(){
+    const pane=$("docPane"),sheet=!!paneHost&&sheetQuery.matches;
+    for(const node of isolated)node.inert=false;isolated=[];
+    if(sheet){pane.setAttribute("role","dialog");pane.setAttribute("aria-modal","true");}
+    else{pane.removeAttribute("role");pane.removeAttribute("aria-modal");}
+    for(let node=pane;sheet&&node.parentElement&&node!==document.body;node=node.parentElement){
+      for(const other of node.parentElement.children){
+        if(other!==node&&!other.inert&&!other.matches("dialog,#toast,script")){other.inert=true;isolated.push(other);}
+      }
+    }
+    if(sheet&&!paneHistory){history.pushState({moarokPane:true},"",location.href);paneHistory=true;}
+  }
+  sheetQuery.addEventListener("change",applySheet);
+  function openPane(host,mode,{focus=true}={}){
+    const pane=$("docPane"),slot=$(host==="evidence"?"evidencePaneSlot":"libraryPaneSlot");
+    if(pane.parentNode!==slot)slot.append(pane);
+    if(!paneHost)paneReturn=document.activeElement;
+    $("paneBody").append($("editor"));$("paneActions").prepend($("save"));
+    $("editor").hidden=false;$("save").hidden=false;slot.hidden=false;pane.hidden=false;
+    if(host==="evidence")$("chargeDetail").hidden=true;
+    // 패널 안에서는 편집기의 소제목이 패널 제목(h2) 아래 단계가 된다.
+    for(const heading of $("editor").querySelectorAll("h2"))heading.setAttribute("aria-level","3");
+    paneHost=host;pane.dataset.state="open";setPaneMode(mode==="auto"?(doc.rev?lastMode:"edit"):mode);syncPane();
+    if(doc.rev||pendingCharge)void refreshLinked();
+    applySheet();
+    pane.scrollTop=0;
+    if(pane.getBoundingClientRect().top<0)pane.scrollIntoView({block:"start"});
+    if(focus)$("paneTitle").focus({preventScroll:true});
+  }
+  function closePane({restoreFocus=true,focusId=doc.id,fromHistory=false}={}){
+    if(!paneHost)return;
+    const host=paneHost,pane=$("docPane");paneHost="";
+    applySheet();
+    if(paneHistory){paneHistory=false;if(!fromHistory&&restoreFocus)history.back();}
+    editorHome.after($("editor"));saveHome.after($("save"));
+    for(const heading of $("editor").querySelectorAll("h2[aria-level]"))heading.removeAttribute("aria-level");
+    $("editor").hidden=view!=="editor";$("save").hidden=view!=="editor";
+    if(host==="evidence"){pane.hidden=true;$("evidencePaneSlot").hidden=true;$("chargeDetail").hidden=false;}
+    else pane.dataset.state="empty";
+    if(view==="library")renderRecords();
+    if(restoreFocus){
+      // 닫은 회의록의 목록 줄로 초점을 돌려 키보드로 이어서 고를 수 있게 한다.
+      const item=[...document.querySelectorAll("#records .recordOpen")].find(b=>b.dataset.id===focusId);
+      (item||(paneReturn?.isConnected?paneReturn:null))?.focus({preventScroll:true});
+    }
+    paneReturn=null;
+  }
+  // 닫기·Esc·휴대폰 뒤로 가기·증빙 현황에서 다른 거래 고르기가 모두 여기를 거친다.
+  // 닫으면 빈 새 회의록으로 돌아가 작성 화면에 방금 본 문서가 남지 않는다. 취소하면 false.
+  async function dismissPane({fromHistory=false}={}){
+    if(!paneHost)return true;
+    if(writing)return false;
+    if(dirty&&!await confirmChange("저장하지 않고 닫을까요?","‘"+titleOf()+"’에서 저장하지 않은 내용을 지우고 닫습니다.","변경 사항 지우기",{danger:true}))return false;
+    const host=paneHost,focusId=doc.id;
+    loadDoc(emptyDoc());closePane({focusId,fromHistory});
+    if(host==="evidence"){await dashboard.refresh();document.querySelector(".chargeRow.chosen .chargePick")?.focus({preventScroll:true});}
+    return true;
+  }
+  window.addEventListener("popstate",async()=>{
+    if(!paneHistory)return;
+    paneHistory=false;
+    if(paneHost&&!await dismissPane({fromHistory:true})){history.pushState({moarokPane:true},"",location.href);paneHistory=true;}
+  });
   function setView(next) {
+    if(paneHost&&next!==view)closePane({restoreFocus:false});
     view=next; const edit=next==="editor",library=next==="library";
-    $("editor").hidden=!edit;$("library").hidden=!library;$("evidence").hidden=next!=="evidence";$("save").hidden=!edit;$("newDoc").hidden=!library;
+    $("editor").hidden=!edit;$("library").hidden=!library;$("evidence").hidden=next!=="evidence";$("save").hidden=!edit;$("newDoc").hidden=next==="evidence";
+    if(library&&!paneHost){
+      const pane=$("docPane");$("libraryPaneSlot").append(pane);pane.hidden=false;pane.dataset.state="empty";
+      // 작성 화면에서 쓰던 회의록(저장한 것이든 저장 전 새 문서든)은 보관함에 와도 옆에 그대로 열어 둔다.
+      if(doc.rev||dirty)openPane("library","auto",{focus:false});
+    }
     $("mediaSetup").hidden=library;
     const title=edit?"회의록 작성":library?"회의록 보관함":"증빙 현황";
     document.title="모아록 · "+title;$("pageTitle").textContent=title;$("crumb").textContent=title;
-    $("pageIntro").textContent=edit?(pendingCharge?"저장하면 "+pendingCharge.date+" "+pendingCharge.merchant+" 사용 건과 연결됩니다. 회의 일시는 실제 일시를 입력하세요.":"회의 내용을 정리하고, 사진과 영수증을 한 문서에 담으세요."):library?"이 브라우저에 저장한 회의록을 열어 확인하고 수정하세요.":"카드 사용 건별로 필요한 회의록과 승인 영수증을 대조하세요.";
+    $("pageIntro").textContent=edit?(pendingCharge?"저장하면 "+dateLabel(pendingCharge.date)+" "+pendingCharge.merchant+" 사용 건과 연결됩니다. 회의 일시는 실제 일시를 입력하세요.":doc.rev?"저장한 회의록 ‘"+titleOf()+"’을 고치고 있습니다. 새로 쓰려면 새 회의록을 누르세요.":"회의 내용을 정리하고, 사진과 영수증을 한 문서에 담으세요."):library?"이 브라우저에 저장한 회의록을 열어 확인하고 수정하세요.":"카드 사용 건별로 필요한 회의록과 승인 영수증을 대조하세요.";
     for(const [id,on] of [["navEdit",edit],["navLibrary",library],["navEvidence",next==="evidence"]]) {
       $(id).classList.toggle("selected",on);
       if(on) $(id).setAttribute("aria-current","page");else $(id).removeAttribute("aria-current");
@@ -310,35 +428,54 @@
     if(edit&&(doc.rev||pendingCharge))void refreshLinked();
     window.scrollTo(0,0);
   }
-  async function allowReplace() {
+  async function allowReplace(kind="open") {
     if(writing) return false;
-    return !dirty || await confirmChange("현재 편집을 마칠까요?","저장 전 변경 사항을 지우고 다른 회의록을 엽니다.","변경 사항 지우기");
+    const next={open:"다른 회의록을 엽니다",new:"새 회의록을 시작합니다",charge:"이 거래의 회의록을 새로 씁니다"}[kind];
+    return !dirty || await confirmChange("저장하지 않은 내용을 지울까요?","‘"+titleOf()+"’에서 저장하지 않은 내용을 지우고 "+next+".","변경 사항 지우기",{danger:true});
   }
   async function openRecord(id) {
-    if(id===doc.id){setView("editor");return;}
-    if(!await allowReplace())return;
-    try{
-      const record=await readDocument(id);
-      if(!record){notify("이 문서가 보관함에서 제거되었습니다.");await refreshLibrary();return;}
-      loadDoc(record);setView("editor");
-    }catch{notify("문서를 열 수 없습니다. 브라우저의 저장 공간을 확인해 주세요.");}
+    // 보관함·증빙 현황에서는 목록 옆 패널에서 연다. 작성 화면을 거치지 않는다.
+    const host=view==="library"||view==="evidence"?view:"";
+    if(id!==doc.id){
+      if(!await allowReplace())return;
+      try{
+        const record=await readDocument(id);
+        if(!record){notify("이 문서가 보관함에서 제거되었습니다.");await refreshLibrary();return;}
+        loadDoc(record);
+      }catch{notify("문서를 열 수 없습니다. 브라우저의 저장 공간을 확인해 주세요.");return;}
+    }
+    if(!host){setView("editor");return;}
+    openPane(host,"auto");
+    if(host==="library")renderRecords();
   }
   function renderRecords() {
     const q=$("search").value.trim().toLocaleLowerCase();
     const filtered=savedRecords.filter(r=>(r.topic+" "+r.people).toLocaleLowerCase().includes(q));
-    const host=$("records");host.replaceChildren();
+    const host=$("records"),none=!savedRecords.length;host.replaceChildren();
+    // 패널의 빈 안내는 목록과 같은 말을 한다: 저장한 회의록이 하나도 없을 때만 새 회의록 버튼을 보여 준다.
+    $("paneEmptyTitle").textContent=none?"아직 회의록이 없습니다":"회의록을 고르세요";
+    $("paneEmptyText").textContent=none?"새 회의록을 저장하면 왼쪽 목록에 쌓이고, 누르면 이 자리에서 바로 읽고 고칠 수 있습니다.":"왼쪽 목록에서 회의록을 누르면 이 자리에서 바로 읽고 고칠 수 있습니다.";
+    $("paneNew").hidden=!none;
+    if(draftShown()){
+      const row=el("div","record draft"+(paneHost==="library"?" selected":"")+(dirty?" unsaved":"")),emblem=el("span","recordIcon"),open=el("button","recordOpen");
+      emblem.append(icon("edit"));open.append(el("strong","",titleOf()),el("small","","작성 중 · 아직 저장하지 않음"));
+      if(paneHost==="library")open.setAttribute("aria-current","true");
+      open.onclick=()=>openPane("library","edit");row.append(emblem,open);host.append(row);
+    }
     if(!filtered.length) {
-      const msg=el("div","empty");msg.append(icon("folder"),el("h2","",q?"검색 결과가 없습니다":"아직 저장한 회의록이 없습니다"),el("p","",q?"다른 주제나 참석자 이름으로 검색해 보세요.":"작성 화면에서 회의록 저장을 누르면 여기에 표시됩니다."));
+      const msg=el("div","empty"+(none?" emptyAll":""));msg.append(icon("folder"),el("h2","",q?"검색 결과가 없습니다":"아직 저장한 회의록이 없습니다"),el("p","",q?"다른 주제나 참석자 이름으로 검색해 보세요.":"새 회의록을 저장하면 여기에 표시됩니다."));
       host.append(msg);return;
     }
     for(const rec of filtered){
-      const row=el("div","record"),emblem=el("span","recordIcon"),open=el("button","recordOpen"),del=el("button","smallbutton","삭제");
-      emblem.append(icon("paper"));open.append(el("strong","",rec.topic || "제목 없는 회의록"),el("small","",[dateLabel(rec.date),rec.people,"별첨 "+rec.count+"장"].filter(Boolean).join(" · ")));
+      const shown=paneHost==="library"&&rec.id===doc.id;
+      const row=el("div","record"+(shown?" selected":"")+(shown&&dirty?" unsaved":"")),emblem=el("span","recordIcon"),open=el("button","recordOpen"),del=el("button","smallbutton","삭제");
+      open.dataset.id=rec.id;if(shown)open.setAttribute("aria-current","true");
+      emblem.append(icon("paper"));open.append(el("strong","",rec.topic || "제목 없는 회의록"),el("small","",[dateLabel(rec.date),rec.people,rec.count?"별첨\u00a0"+rec.count+"장":""].filter(Boolean).join(" · ")));
       open.onclick=()=>openRecord(rec.id);
       del.setAttribute("aria-label",(rec.topic||"제목 없는 회의록")+" 삭제");
       del.onclick=async()=>{
-        if(!await confirmChange("회의록을 삭제할까요?",(rec.topic||"제목 없는 회의록")+" 문서와 별첨 자료를 이 브라우저에서 삭제합니다.","삭제"))return;
-        try{await commit(rec,true);if(doc.id===rec.id)loadDoc(emptyDoc());await refreshLibrary();notify("회의록을 삭제했습니다.");}
+        if(!await confirmChange("회의록을 삭제할까요?",(rec.topic||"제목 없는 회의록")+" 문서와 별첨 자료를 이 브라우저에서 삭제합니다.","삭제",{danger:true}))return;
+        try{await commit(rec,true);if(doc.id===rec.id){loadDoc(emptyDoc());closePane({restoreFocus:false});}await refreshLibrary();notify("회의록을 삭제했습니다.");}
         catch(err){notify(err.message);await refreshLibrary();}
       };
       row.append(emblem,open,del);host.append(row);
@@ -453,14 +590,14 @@
     if(!fieldIds.some(k=>doc[k].trim()) && !doc.photos.length && !doc.receipts.length){notify("저장할 회의 내용을 입력해 주세요.");return;}
     if(!dirty&&doc.rev){notify("현재 문서가 이미 저장되어 있습니다.");return;}
     writing=true;$("save").disabled=true;
-    const target=doc,record=structuredClone(doc);
+    const target=doc,record=structuredClone(doc),linking=pendingCharge;
     record.affiliations=record.affiliations.filter(p=>Minutes.names(record.people).includes(p.name));
     // An edit during the write must still be marked unsaved.
     dirty=false;
     try{
       await commit(record,false,pendingCharge?.id);
       if(doc===target){doc.rev=record.rev+1;pendingCharge=null;setStatus();void refreshLinked();if(view==="editor")$("pageIntro").textContent="회의 내용을 정리하고, 사진과 영수증을 한 문서에 담으세요.";}
-      notify(dirty?"이전 내용은 저장되었습니다. 새 변경 사항을 다시 저장해 주세요.":"이 브라우저의 보관함에 저장했습니다.");
+      notify(dirty?"이전 내용은 저장되었습니다. 새 변경 사항을 다시 저장해 주세요.":linking?"저장하고 "+dateLabel(linking.date)+" "+linking.merchant+" 사용 건에 연결했습니다.":"이 브라우저의 보관함에 저장했습니다.");
       if(view==="library")await refreshLibrary();
       if(view==="evidence")await dashboard.refresh();
     }catch(err){
@@ -484,18 +621,39 @@
   $("navLibrary").onclick=async()=>{setView("library");await refreshLibrary();};
   $("navEdit").onclick=()=>setView("editor");
   $("navEvidence").onclick=()=>setView("evidence");
-  $("newDoc").onclick=async()=>{if(await allowReplace()){loadDoc(emptyDoc());setView("editor");$("transcript").focus();}};
+  $("newDoc").onclick=async()=>{
+    if(!await allowReplace("new"))return;
+    loadDoc(emptyDoc());
+    if(view==="library"){openPane("library","edit");renderRecords();}else{setView("editor");$("date").focus();}
+  };
+  $("paneNew").onclick=()=>$("newDoc").click();
+  $("paneEdit").onclick=()=>setPaneMode("edit",true);
+  $("panePreview").onclick=()=>setPaneMode("preview",true);
+  $("panePrint").onclick=()=>$("print").click();
+  $("paneClose").onclick=()=>void dismissPane();
+  $("save").title="회의록 저장 (⌘S · Ctrl+S)";
+  document.addEventListener("keydown",e=>{
+    if(document.querySelector("dialog[open]")||e.defaultPrevented)return;
+    if((e.metaKey||e.ctrlKey)&&!e.altKey&&!e.shiftKey&&e.key.toLowerCase()==="s"&&editorShown()){e.preventDefault();$("save").click();return;}
+    // Esc는 패널 안 버튼 등에 초점이 있을 때만 닫는다 — 글을 쓰던 칸에서 실수로 패널이 닫히지 않게.
+    if(e.key==="Escape"&&paneHost&&$("docPane").contains(document.activeElement)&&!document.activeElement.matches("input,textarea,select")){e.preventDefault();void dismissPane();}
+  });
   $("search").oninput=renderRecords;
   $("headerDate").textContent=new Intl.DateTimeFormat("ko-KR",{year:"numeric",month:"long",day:"numeric",weekday:"short"}).format(new Date());
-  const dashboard=createEvidenceDashboard({db,el,icon,notify,openRecord,confirmChange,startMeeting:async row=>{
-    if(!await allowReplace())return;
-    loadDoc({...emptyDoc(),date:row.date});pendingCharge={id:row.id,date:row.date,merchant:row.merchant};setView("editor");void matchPhotos();$("topicChoices").querySelector("button").focus();
+  const dashboard=createEvidenceDashboard({db,el,icon,notify,openRecord,confirmChange,
+    // 증빙 현황에서 패널이 열린 채 다른 거래·현황 칸을 고르면 패널을 먼저 닫는다(저장 안 한 내용은 확인).
+    leavePane:()=>paneHost==="evidence"?dismissPane():Promise.resolve(true),paneOpen:()=>paneHost==="evidence",
+    startMeeting:async row=>{
+    if(!await allowReplace("charge"))return;
+    loadDoc({...emptyDoc(),date:row.date});pendingCharge={id:row.id,date:row.date,merchant:row.merchant,amount:row.amount,approval:row.approval};
+    if(view==="evidence")openPane("evidence","edit");else{setView("editor");$("topicChoices").querySelector("button").focus();}
+    void matchPhotos();
   }});
   MediaLibrary.setup({dashboard,notify,updated:async()=>{
     if(view==="evidence")await dashboard.refresh();
-    if(view==="editor"){await matchPhotos();if(doc.rev||pendingCharge)await refreshLinked();}
+    if(editorShown()){await matchPhotos();if(doc.rev||pendingCharge)await refreshLinked();}
   }});
-  window.addEventListener("focus",()=>{if(view==="evidence")void dashboard.refresh();else if(view==="editor"&&(doc.rev||pendingCharge))void refreshLinked();});
+  window.addEventListener("focus",()=>{if(view==="evidence")void dashboard.refresh();if(editorShown()&&(doc.rev||pendingCharge))void refreshLinked();});
   loadDoc(doc);
   function showHashView(){
     const next=location.hash.slice(1);

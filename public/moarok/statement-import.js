@@ -14,7 +14,7 @@
     function grid(s){
       if(active!==s)return;
       const host=s.grid;host.replaceChildren();
-      const head=el("div","evTop");head.append(el("h3","","확인할 거래 "+s.rows.length+"건"),button("거래 추가",()=>{
+      const head=el("div","evTop");s.count=el("h3");head.append(s.count,button("거래 추가",()=>{
         s.rows.push({date:"",merchant:"",amount:"",approval:"",row:"manual-"+(++s.nextManual)});s.page=Math.floor((s.rows.length-1)/20);grid(s);
       }));host.append(head);
       const box=el("div","gridScroll"),table=el("table","importTable"),tr=el("tr");
@@ -26,14 +26,20 @@
         L.fields.forEach((key,k)=>{
           const td=el("td"),inp=el("input");inp.value=r[key]??"";inp.setAttribute("aria-label",(idx+1)+"행 "+labels[k]);
           if((key==="amount"&&L.amountValue(r.amount)===null)||(key==="date"&&!L.normalizeDate(r.date))||(key==="merchant"&&!r.merchant.trim()))inp.setAttribute("aria-invalid","true");
-          inp.placeholder=["YYYY-MM-DD","가맹점","0","선택"][k];inp.oninput=()=>{r[key]=inp.value;inp.removeAttribute("aria-invalid");};
+          inp.placeholder=["YYYY-MM-DD","가맹점","0","선택"][k];inp.oninput=()=>{r[key]=inp.value;inp.removeAttribute("aria-invalid");if(key==="amount")totals(s);};
           td.append(inp);row.append(td);
         });
         const td=el("td");td.append(button("제외",()=>{s.rows.splice(idx,1);grid(s);}));row.append(td);tbody.append(row);
       });
       table.append(tbody);box.append(table);host.append(box);
       if(s.rows.length>20){const pager=el("div","pager");const prev=button("이전",()=>{s.page--;grid(s);}),next=button("다음",()=>{s.page++;grid(s);});prev.disabled=s.page===0;next.disabled=(s.page+1)*20>=s.rows.length;pager.append(prev,el("span","",(s.page+1)+" / "+Math.ceil(s.rows.length/20)),next);host.append(pager);}
-      $("commitImport").disabled=!s.rows.length||s.busy||s.saving;
+      $("commitImport").disabled=!s.rows.length||s.busy||s.saving;totals(s);
+    }
+    // 읽은 건수와 합계를 명세서의 합계와 맞춰 볼 수 있게 늘 보여 준다.
+    function totals(s){
+      const sum=s.rows.reduce((t,r)=>t+(L.amountValue(r.amount)??0),0),n=s.rows.length;
+      if(s.count)s.count.textContent="확인할 거래 "+n+"건"+(n?" · 합계 "+sum.toLocaleString("ko-KR")+"원":"");
+      $("commitImport").textContent=n?"확인한 거래 "+n+"건 등록":"확인한 거래 등록";
     }
     function sheetControls(s,changeSheet=true){
       const sheet=s.sheets[s.sheet];if(changeSheet)s.header=L.headerIndex(sheet.rows);
@@ -73,11 +79,14 @@
         const edit=el("section");layout.append(original,edit);root.append(layout);edit.append(s.grid);
         grid(s);status("스캔에서 거래를 읽고 있습니다.");
         try{
-          const raw=await F.recognize(pages,msg=>{if(active===s)status(msg);},s.abort.signal);
+          const read=await F.readStatement(file,pages,msg=>{if(active===s)status(msg);},s.abort.signal);
           if(active!==s)return;
-          const details=el("details"),pre=el("pre","ocrText",raw||"인식한 글자가 없습니다.");details.append(el("summary","","인식한 원문 보기"),pre);edit.prepend(details);
-          s.rows=[...L.scanRows(raw),...s.rows];
-          status(s.rows.length?"원본과 거래일·가맹점·금액을 대조하고 빠진 행을 추가하세요.":"날짜가 있는 거래 행을 찾지 못했습니다. 원본을 보며 거래를 추가하세요.");
+          const details=el("details"),pre=el("pre","ocrText",read.text||"인식한 글자가 없습니다.");
+          details.append(el("summary","",read.source==="ai"?"AI가 읽은 내용 보기":"인식한 원문 보기"),pre);edit.prepend(details);
+          s.rows=[...read.rows,...s.rows];
+          const how=read.source==="ai"?"AI가 거래 "+read.rows.length+"건을 읽었습니다. ":"AI 인식을 쓰지 못해("+(read.note||"연결 문제").replace(/[.。]\s*$/,"")+") 이 기기에서 읽었습니다. ";
+          if(read.source!=="ai")edit.prepend(button("AI로 다시 읽기",()=>{const again=s.file;close();void open(again);}));
+          status(s.rows.length?how+"원본과 거래일·가맹점·금액을 대조하고 빠진 행을 추가하세요.":"날짜가 있는 거래 행을 찾지 못했습니다. 원본을 보며 거래를 추가하세요.");
         }catch(e){if(active===s)status("문자 인식을 완료하지 못했습니다. 원본을 보며 거래를 직접 추가할 수 있습니다.");}
         if(active===s){s.busy=false;grid(s);}
       }catch(e){if(active===s){status(e.message||"파일을 읽을 수 없습니다.");s.busy=false;}}

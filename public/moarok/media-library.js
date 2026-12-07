@@ -50,12 +50,15 @@
     const photos=[];let skipped=0;
     for(const file of files){
       const path=file.webkitRelativePath||file.name,date=photoDate(file.name)||photoDate(path);
-      if(await EvidenceFiles.kind(file)!=="image"){skipped++;continue;}
+      const type=await EvidenceFiles.kind(file);
+      if(type!=="image"&&type!=="convertible"){skipped++;continue;}
+      let image=file;
+      if(type==="convertible"){try{image=await EvidenceFiles.normalizeImage(file);}catch{skipped++;continue;}}
       const folder=path.split("/").slice(0,-1).join(" / ");
       const stem=file.name.replace(/\.[^.]+$/,"").replace(/^.*?20\d{2}[-_. ]?\d{2}[-_. ]?\d{2}[_ .-]*/,"").replace(/[_ -]\d{1,3}$/,"");
       const group=[folder,stem||"회의 사진"].filter(Boolean).join(" · ");
       const id="photo:"+await EvidenceFiles.digest(file);
-      photos.push({id,date,name:file.name,group,autoEligible:!/(스크린샷|screenshot|영수증|승인전표|포스터)/i.test(path),blob:file});
+      photos.push({id,date,name:image.name,group,autoEligible:!/(스크린샷|screenshot|영수증|승인전표|포스터)/i.test(path),blob:image});
     }
     return {photos,receipts:[],skipped};
   }
