@@ -34,7 +34,7 @@
     const dialog = $("confirmDialog");
     if (dialog.open) return false;
     $("dialogTitle").textContent=title; $("dialogText").textContent=message; $("confirmYes").textContent=yes;
-    $("confirmYes").className="button "+(danger?"danger":"primary");
+    $("confirmYes").className="button "+(danger?"danger":"primary");$("confirmSave").hidden=true;
     dialog.returnValue="";
     return new Promise(resolve=>{
       dialog.addEventListener("close",()=>resolve(dialog.returnValue==="yes"),{once:true});
@@ -394,10 +394,9 @@
   // 닫으면 빈 새 회의록으로 돌아가 작성 화면에 방금 본 문서가 남지 않는다. 취소하면 false.
   async function dismissPane({fromHistory=false}={}){
     if(!paneHost)return true;
-    if(writing)return false;
-    if(dirty&&!await confirmChange("저장하지 않고 닫을까요?","‘"+titleOf()+"’에서 저장하지 않은 내용을 지우고 닫습니다.","변경 사항 지우기",{danger:true}))return false;
+    const how=await settleUnsaved("close");if(!how)return false;
     const host=paneHost,focusId=doc.id;
-    loadDoc(emptyDoc());closePane({focusId,fromHistory});
+    loadDoc(emptyDoc());closePane({focusId,fromHistory});afterSettle(how);
     if(host==="evidence"){await dashboard.refresh();document.querySelector(".chargeRow.chosen .chargePick")?.focus({preventScroll:true});}
     return true;
   }
@@ -428,20 +427,34 @@
     if(edit&&(doc.rev||pendingCharge))void refreshLinked();
     window.scrollTo(0,0);
   }
-  async function allowReplace(kind="open") {
-    if(writing) return false;
-    const next={open:"다른 회의록을 엽니다",new:"새 회의록을 시작합니다",charge:"이 거래의 회의록을 새로 씁니다"}[kind];
-    return !dirty || await confirmChange("저장하지 않은 내용을 지울까요?","‘"+titleOf()+"’에서 저장하지 않은 내용을 지우고 "+next+".","변경 사항 지우기",{danger:true});
+  // 고친 내용이 있으면 취소 · 변경 사항 지우기 · 저장하고 계속 중에 고르게 한다.
+  // 결과: "clean"(고친 것 없음) · "saved" · "discarded" · false(취소 또는 저장 실패).
+  async function settleUnsaved(kind){
+    if(writing)return false;
+    if(!dirty)return "clean";
+    const dialog=$("confirmDialog");if(dialog.open)return false;
+    const go={open:"저장하고 열기",new:"저장하고 새로 쓰기",charge:"저장하고 새로 쓰기",close:"저장하고 닫기"}[kind];
+    $("dialogTitle").textContent="고친 내용을 저장할까요?";
+    $("dialogText").textContent="‘"+titleOf()+"’에서 고친 내용이 아직 저장되지 않았습니다. 저장하지 않으면 고친 내용은 지워집니다.";
+    $("confirmYes").textContent="변경 사항 지우기";$("confirmYes").className="button danger";
+    $("confirmSave").textContent=go;$("confirmSave").hidden=false;dialog.returnValue="";
+    const answer=await new Promise(resolve=>{dialog.addEventListener("close",()=>resolve(dialog.returnValue),{once:true});dialog.showModal();});
+    $("confirmSave").hidden=true;
+    if(answer==="save")return await saveDoc()?"saved":false;
+    return answer==="yes"?"discarded":false;
   }
+  const allowReplace=(kind="open")=>settleUnsaved(kind);
+  // 저장하고 다른 문서로 넘어가면 새 문서를 여는 동안 지워진 저장 알림을 다시 보여 준다.
+  const afterSettle=how=>{if(how==="saved"&&lastSaved)notify(lastSaved);};
   async function openRecord(id) {
     // 보관함·증빙 현황에서는 목록 옆 패널에서 연다. 작성 화면을 거치지 않는다.
     const host=view==="library"||view==="evidence"?view:"";
     if(id!==doc.id){
-      if(!await allowReplace())return;
+      const how=await allowReplace();if(!how)return;
       try{
         const record=await readDocument(id);
         if(!record){notify("이 문서가 보관함에서 제거되었습니다.");await refreshLibrary();return;}
-        loadDoc(record);
+        loadDoc(record);afterSettle(how);
       }catch{notify("문서를 열 수 없습니다. 브라우저의 저장 공간을 확인해 주세요.");return;}
     }
     if(!host){setView("editor");return;}
@@ -482,7 +495,15 @@
     }
   }
   async function refreshLibrary(){
-    try{savedRecords=await listDocuments();renderRecords();}
+    try{
+      const fresh=await listDocuments();
+      // 패널이 열린 동안에는 저장해도 줄이 맨 위로 튀지 않게 이전 순서를 지킨다(새 문서만 맨 위). 다음 방문 때 최신순으로.
+      if(paneHost==="library"&&savedRecords.length){
+        const order=new Map(savedRecords.map((r,i)=>[r.id,i]));
+        fresh.sort((a,b)=>(order.get(a.id)??-1)-(order.get(b.id)??-1));
+      }
+      savedRecords=fresh;renderRecords();
+    }
     catch{$("records").replaceChildren(el("div","empty","보관함을 열 수 없습니다. 브라우저의 저장 공간 설정을 확인해 주세요."));}
   }
   function renderTopics(){
@@ -585,11 +606,12 @@
     if(result.summary){doc.topics=[];doc.generatedTopics=[];renderTopics();}
     markDirty();switchTab(false);renderAffiliations();refreshPreview();void matchPhotos();notify("녹취 초안을 작성했습니다.");
   };
-  $("save").onclick=async()=>{
-    if(writing)return;
-    if(!fieldIds.some(k=>doc[k].trim()) && !doc.photos.length && !doc.receipts.length){notify("저장할 회의 내용을 입력해 주세요.");return;}
-    if(!dirty&&doc.rev){notify("현재 문서가 이미 저장되어 있습니다.");return;}
-    writing=true;$("save").disabled=true;
+  let lastSaved="";
+  async function saveDoc(){
+    if(writing)return false;
+    if(!fieldIds.some(k=>doc[k].trim()) && !doc.photos.length && !doc.receipts.length){notify("저장할 회의 내용을 입력해 주세요.");return false;}
+    if(!dirty&&doc.rev){notify("현재 문서가 이미 저장되어 있습니다.");return true;}
+    writing=true;$("save").disabled=true;let saved=false;
     const target=doc,record=structuredClone(doc),linking=pendingCharge;
     record.affiliations=record.affiliations.filter(p=>Minutes.names(record.people).includes(p.name));
     // An edit during the write must still be marked unsaved.
@@ -597,14 +619,17 @@
     try{
       await commit(record,false,pendingCharge?.id);
       if(doc===target){doc.rev=record.rev+1;pendingCharge=null;setStatus();void refreshLinked();if(view==="editor")$("pageIntro").textContent="회의 내용을 정리하고, 사진과 영수증을 한 문서에 담으세요.";}
-      notify(dirty?"이전 내용은 저장되었습니다. 새 변경 사항을 다시 저장해 주세요.":linking?"저장하고 "+dateLabel(linking.date)+" "+linking.merchant+" 사용 건에 연결했습니다.":"이 브라우저의 보관함에 저장했습니다.");
+      lastSaved=dirty?"이전 내용은 저장되었습니다. 새 변경 사항을 다시 저장해 주세요.":linking?"저장하고 "+dateLabel(linking.date)+" "+linking.merchant+" 사용 건에 연결했습니다.":"이 브라우저의 보관함에 저장했습니다 · ‘"+(record.topic.trim()||"제목 없는 회의록")+"’";
+      notify(lastSaved);saved=true;
       if(view==="library")await refreshLibrary();
       if(view==="evidence")await dashboard.refresh();
     }catch(err){
       if(doc===target){dirty=true;setStatus();}
       notify(err.name==="QuotaExceededError"?"저장 공간이 부족합니다. 이미지 용량을 줄여 다시 저장해 주세요.":err.name==="Error"?err.message:"저장하지 못했습니다. 브라우저 저장 공간을 확인해 주세요.");
     }finally{writing=false;$("save").disabled=false;}
-  };
+    return saved;
+  }
+  $("save").onclick=()=>void saveDoc();
   function preparePrint() {$("printArea").replaceChildren(renderPaper(true));}
   $("print").onclick=async()=>{
     await matchPhotos();
@@ -622,8 +647,8 @@
   $("navEdit").onclick=()=>setView("editor");
   $("navEvidence").onclick=()=>setView("evidence");
   $("newDoc").onclick=async()=>{
-    if(!await allowReplace("new"))return;
-    loadDoc(emptyDoc());
+    const how=await allowReplace("new");if(!how)return;
+    loadDoc(emptyDoc());afterSettle(how);
     if(view==="library"){openPane("library","edit");renderRecords();}else{setView("editor");$("date").focus();}
   };
   $("paneNew").onclick=()=>$("newDoc").click();
@@ -644,8 +669,8 @@
     // 증빙 현황에서 패널이 열린 채 다른 거래·현황 칸을 고르면 패널을 먼저 닫는다(저장 안 한 내용은 확인).
     leavePane:()=>paneHost==="evidence"?dismissPane():Promise.resolve(true),paneOpen:()=>paneHost==="evidence",
     startMeeting:async row=>{
-    if(!await allowReplace("charge"))return;
-    loadDoc({...emptyDoc(),date:row.date});pendingCharge={id:row.id,date:row.date,merchant:row.merchant,amount:row.amount,approval:row.approval};
+    const how=await allowReplace("charge");if(!how)return;
+    loadDoc({...emptyDoc(),date:row.date});afterSettle(how);pendingCharge={id:row.id,date:row.date,merchant:row.merchant,amount:row.amount,approval:row.approval};
     if(view==="evidence")openPane("evidence","edit");else{setView("editor");$("topicChoices").querySelector("button").focus();}
     void matchPhotos();
   }});

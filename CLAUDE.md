@@ -71,6 +71,8 @@
   회의록·증빙 데이터는 방문자 브라우저 IndexedDB에만 저장되고 서버에 올라가지 않는다(로그인 없음).
 - 보관함·증빙 현황에서 회의록은 화면을 옮기지 않고 목록 옆 패널(`#docPane`, 휴대폰은 시트)에서 연다. 편집기 `#editor`와 저장 버튼은 하나뿐이라
   `openPane()`/`closePane()`이 패널 안팎으로 옮긴다 — 새 화면 진입 경로도 `setView()`·`openPane()`을 거친다.
+- 색은 `public/moarok/style.css`의 `:root` 토큰(`--text-soft`·`--text-faint`·`--violet-ink`·`--violet-tint`·`--warn-ink` 등)을 쓰고 새 값을 하드코딩하지 않는다.
+  저장 안 한 내용이 있을 때 화면을 바꾸는 경로는 `settleUnsaved()`(취소 · 변경 사항 지우기 · 저장하고 계속)를 거친다.
 - **AI 문자 인식은 `app/api/moarok/ocr` 하나로만** Claude(`@anthropic-ai/sdk`, 기본 `claude-opus-5-5`, `MOAROK_OCR_MODEL`로 변경)를 부른다.
   카드 사용내역서(`mode=statement`)·카드 영수증(`mode=receipt`)을 JSON 스키마 구조화 출력으로 읽고, 결과는 **제안**이다(사람이 원본과 대조한 뒤 등록).
   공개 페이지라 같은 사이트 Origin만 받고, 하루 상한(접속지별 요청·전체 요청·입력 토큰, `moarok_ocr_usage`)을 둔다. 요청 본문은 4MB 이하(화면이 JPEG로 줄여 보냄).

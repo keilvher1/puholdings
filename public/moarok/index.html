@@ -51,7 +51,7 @@
       <div class="content">
         <header class="pagehead">
           <div><h1 id="pageTitle">회의록 작성</h1><p id="pageIntro">회의 내용을 정리하고, 사진과 영수증을 한 문서에 담으세요.</p></div>
-          <div class="headbuttons"><button class="button primary" id="save"><svg><use href="#i-save"/></svg>회의록 저장</button><button class="button outline" id="newDoc" hidden><svg><use href="#i-plus"/></svg>새 회의록</button></div>
+          <div class="headbuttons"><button class="button primary" id="save"><svg><use href="#i-save"/></svg>회의록 저장</button><button class="button outline" id="newDoc"><svg><use href="#i-plus"/></svg>새 회의록</button></div>
         </header>
         <details id="mediaSetup" class="mediaSetup card">
           <summary>사진·영수증 자료 연결 <span id="mediaCount"></span></summary>
@@ -143,7 +143,7 @@
   </div>
   <div id="toast" role="status" aria-live="polite"></div>
   <dialog id="chooseSlips"><form method="dialog"><h2>별첨에 넣을 승인전표 선택</h2><div id="slipChoices"></div><div class="dialogActions"><button value="cancel" class="button outline">취소</button><button value="add" class="button primary">선택한 전표 첨부</button></div></form></dialog>
-  <dialog id="confirmDialog"><form method="dialog"><h2 id="dialogTitle"></h2><p id="dialogText"></p><div class="dialogActions"><button value="cancel" class="button outline" autofocus>취소</button><button value="yes" class="button primary" id="confirmYes">계속</button></div></form></dialog>
+  <dialog id="confirmDialog"><form method="dialog"><h2 id="dialogTitle"></h2><p id="dialogText"></p><div class="dialogActions"><button value="cancel" class="button outline" autofocus>취소</button><button value="yes" class="button primary" id="confirmYes">계속</button><button value="save" class="button primary" id="confirmSave" hidden>저장하고 계속</button></div></form></dialog>
   <dialog id="importDialog" class="importDialog" aria-label="카드 사용내역 가져오기"><div class="evTop"><h2>사용내역 확인</h2><button class="smallbutton" id="closeImport">닫기</button></div><p id="importName"></p><div id="importContents"></div><div class="importFooter"><span id="importStatus" role="status"></span><button class="button primary" id="commitImport">확인한 거래 등록</button></div></dialog>
   <div id="printArea" aria-hidden="true"></div>
 </body>

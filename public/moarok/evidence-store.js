@@ -116,7 +116,7 @@
       const ready=hasMeeting&&!missingFields.length&&receipts.length>0;
       const revision=JSON.stringify([meeting?.id,meeting?.rev,row.minuteFile?.id,receipts.map(f=>f.id).sort()]);
       const stage=!row.required?"off":!ready?"missing":row.review===revision?"done":"ready";
-      const message={off:"선택 안 함",done:"대조 완료",ready:"대조 대기",missing:!hasMeeting&&!receipts.length?"회의록·영수증 필요":!hasMeeting?"회의록 필요":missingFields.length?"본문 보완 필요":"영수증 필요"}[stage];
+      const message={off:"회의록 불필요",done:"대조 완료",ready:"대조 대기",missing:!hasMeeting&&!receipts.length?"회의록·영수증 필요":!hasMeeting?"회의록 필요":missingFields.length?"본문 보완 필요":"영수증 필요"}[stage];
       return {meeting,receipts,legacy,missingFields,stage,message,revision,ready};
     }
     async function addFiles(files,chargeId=null){

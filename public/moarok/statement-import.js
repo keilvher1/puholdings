@@ -84,9 +84,14 @@
           const details=el("details"),pre=el("pre","ocrText",read.text||"인식한 글자가 없습니다.");
           details.append(el("summary","",read.source==="ai"?"AI가 읽은 내용 보기":"인식한 원문 보기"),pre);edit.prepend(details);
           s.rows=[...read.rows,...s.rows];
-          const how=read.source==="ai"?"AI가 거래 "+read.rows.length+"건을 읽었습니다. ":"AI 인식을 쓰지 못해("+(read.note||"연결 문제").replace(/[.。]\s*$/,"")+") 이 기기에서 읽었습니다. ";
-          if(read.source!=="ai")edit.prepend(button("AI로 다시 읽기",()=>{const again=s.file;close();void open(again);}));
-          status(s.rows.length?how+"원본과 거래일·가맹점·금액을 대조하고 빠진 행을 추가하세요.":"날짜가 있는 거래 행을 찾지 못했습니다. 원본을 보며 거래를 추가하세요.");
+          // 읽은 결과와 할 일은 표 바로 위에 크게 — 바닥글은 진행 상황만.
+          const ai=read.source==="ai",callout=el("div","importResult"+(ai?"":" warn"));
+          callout.append(el("strong","",ai?"AI가 거래 "+read.rows.length+"건을 읽었습니다":"AI 인식을 쓰지 못해 이 기기에서 읽었습니다"),
+            el("span","",(ai?"":"사유: "+(read.note||"연결 문제").replace(/[.。]\s*$/,"")+". 정확도가 낮을 수 있습니다. ")+
+              (s.rows.length?"원본과 거래일·가맹점·금액을 대조하고 빠진 행을 추가하세요.":"날짜가 있는 거래 행을 찾지 못했습니다. 원본을 보며 거래를 추가하세요.")));
+          if(!ai)callout.append(button("AI로 다시 읽기",()=>{const again=s.file;close();void open(again);}));
+          edit.prepend(callout);
+          status(s.rows.length?"대조를 마치면 등록하세요.":"");
         }catch(e){if(active===s)status("문자 인식을 완료하지 못했습니다. 원본을 보며 거래를 직접 추가할 수 있습니다.");}
         if(active===s){s.busy=false;grid(s);}
       }catch(e){if(active===s){status(e.message||"파일을 읽을 수 없습니다.");s.busy=false;}}
