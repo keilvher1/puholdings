@@ -154,3 +154,5 @@ main{min-width:0}.topbar{height:57px;background:var(--surface);border-bottom:1px
   .needsCheck{min-height:44px;display:inline-flex;align-items:center;gap:6px}
   .mediaActions a,.fileLink{display:inline-flex;align-items:center;min-height:44px}
 }
+.slipKeep{display:flex;align-items:center;gap:8px;margin-top:6px;font-size:.88rem;color:var(--text-strong);cursor:pointer}
+.slipKeep input{accent-color:var(--violet);width:16px;height:16px}

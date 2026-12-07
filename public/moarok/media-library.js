@@ -84,11 +84,13 @@
       const out={photos:[],receipts:[],skipped:0};
       for(const [i,file] of files.entries()){
         status.textContent="승인전표 "+(i+1)+" / "+files.length+" — "+file.name;
-        try{const rows=await EvidenceFiles.approvalSlips(file);out.receipts.push(...rows.receipts);out.skipped+=rows.skipped;}
+        try{const rows=await EvidenceFiles.approvalSlips(file,msg=>{status.textContent="승인전표 "+(i+1)+" / "+files.length+" — "+file.name+" · "+msg;});out.receipts.push(...rows.receipts);out.skipped+=rows.skipped;}
         catch{out.skipped++;}
       }return out;
     });
     void counts().catch(()=>{});
+    // 다른 곳(카드 사용내역서 불러오기의 승인전표 저장 등)에서 자료가 늘면 개수를 다시 센다.
+    window.addEventListener("moarok:media",()=>void counts().catch(()=>{}));
   }
   window.MediaLibrary={setup};
 })();

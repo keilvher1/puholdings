@@ -98,47 +98,110 @@
     put("trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n"+start+"\n%%EOF\n");
     return new Blob(parts,{type:"application/pdf"});
   }
-  async function approvalSlips(file){
-    const pdf=await openPdf(file),receipts=[];let skipped=0,recognized=false;
-    try{
-      for(let pn=1;pn<=pdf.numPages;pn++){
-        const page=await pdf.getPage(pn),v=page.getViewport({scale:1});
-        const words=(await page.getTextContent()).items.filter(i=>i.str?.trim()).map(i=>{
-          const [x,y]=v.convertToViewportPoint(i.transform[4],i.transform[5]);
-          return {text:i.str.trim(),x,y,width:i.width,height:i.height};
-        });
-        const hana=words.some(w=>w.text.includes("하나카드"));
-        const titles=hana?words.filter(w=>w.text==="승인전표"||w.text==="하나카드 승인전표"):[];
-        if(!titles.length){skipped++;continue;}
-        recognized=true;
-        const bitmap=await createImageBitmap(await imagePage(page));
-        try{
-          for(const title of titles){
-            const w=v.width/2,left=title.x<w?0:w,top=Math.max(0,title.y-title.height-15);
-            const next=titles.filter(t=>t.y>title.y+80).map(t=>t.y-t.height-15);
-            const bottom=next.length?Math.min(...next):Math.min(v.height,top+382);
-            const items=words.filter(i=>i.x>=left&&i.x<left+w&&i.y>=top&&i.y<bottom);
-            function value(label,tolerance=5){
-              const keys=items.filter(i=>i.text===label);if(keys.length!==1)return "";
-              const key=keys[0];return items.filter(i=>i.x>key.x+key.width+3&&Math.abs(i.y-key.y)<=tolerance).map(i=>i.text).join(" ").trim();
-            }
-            const approval=value("승인번호"),date=CardLedger.normalizeDate(value("거래일시").slice(0,10)),amount=CardLedger.amountValue(value("승인금액")),merchant=value("가맹점명",10);
-            if(!/^\d{4,16}$/.test(approval)||!date||amount===null){skipped++;continue;}
-            const id="slip-key:"+JSON.stringify([date,approval,amount,value("카드번호")]);
-            const crop=document.createElement("canvas"),scale=bitmap.width/v.width;
-            crop.width=Math.round(w*scale);crop.height=Math.round((bottom-top)*scale);
-            crop.getContext("2d").drawImage(bitmap,left*scale,top*scale,w*scale,(bottom-top)*scale,0,0,crop.width,crop.height);
-            const image=await new Promise(resolve=>crop.toBlob(resolve,"image/jpeg",.9));
-            if(!image)throw new Error("승인전표 이미지를 만들지 못했습니다.");
-            receipts.push({id,name:date+" 승인전표 "+approval+".pdf",blob:receiptPdf(image,crop.width,crop.height,w,bottom-top),
-              pages:[{id:id+":1",blob:image}],chargeId:null,receiptMatch:{date,approval,amount},readValues:{date:[date],approval:[approval],amount:[amount],merchant:merchant?[merchant]:[]}});
-            crop.width=crop.height=0;
-          }
-        }finally{bitmap.close();}
-      }
-    }finally{await pdf.destroy();}
-    return {receipts,skipped,recognized};
+  // ---- 하나카드 승인전표 PDF: 글자 층에서 바로 읽는다(문자 인식·AI 없음).
+  // 한 쪽에 한 장(1장1매)이든, 좌우로 두 장씩이든 같은 줄의 제목 수로 전표 영역을 나눈다.
+  const SLIP_SCALE=1.6;
+  async function pageWords(page){
+    const v=page.getViewport({scale:1});
+    const words=(await page.getTextContent()).items.filter(i=>i.str?.trim()).map(i=>{
+      const [x,y]=v.convertToViewportPoint(i.transform[4],i.transform[5]);
+      return {text:i.str.trim(),x,y,width:i.width,height:i.height};
+    });
+    return {v,words};
   }
+  function slipBoxes(words,v){
+    if(!words.some(w=>w.text.includes("하나카드")))return [];
+    const titles=words.filter(w=>w.text==="승인전표"||w.text==="하나카드 승인전표").sort((a,b)=>a.y-b.y||a.x-b.x);
+    const rows=[];for(const t of titles){const row=rows.find(r=>Math.abs(r[0].y-t.y)<20);if(row)row.push(t);else rows.push([t]);}
+    const boxes=[];
+    for(const row of rows){
+      row.sort((a,b)=>a.x-b.x);const width=v.width/row.length;
+      row.forEach((title,i)=>{
+        const left=width*i,top=Math.max(0,title.y-title.height-15);
+        const below=titles.filter(t=>t.y>title.y+80&&t.x+t.width/2>=left&&t.x+t.width/2<left+width).map(t=>t.y-t.height-15);
+        const limit=below.length?Math.min(...below):v.height;
+        const inside=words.filter(w=>w.x>=left&&w.x<left+width&&w.y>=top&&w.y<limit);
+        // 마지막 글자 아래로 테두리가 들어갈 만큼만 — 고정 높이로 자르면 1장1매 양식의 가맹점 정보가 잘린다.
+        const bottom=Math.min(limit,Math.max(...inside.map(w=>w.y))+36);
+        boxes.push({left,top,width,height:bottom-top,words:inside});
+      });
+    }
+    return boxes;
+  }
+  function readSlip(box){
+    const items=box.words;
+    function value(label,tolerance=5){
+      const keys=items.filter(i=>i.text===label);if(keys.length!==1)return "";
+      const key=keys[0];return items.filter(i=>i.x>key.x+key.width+3&&Math.abs(i.y-key.y)<=tolerance).sort((a,b)=>a.x-b.x).map(i=>i.text).join(" ").trim();
+    }
+    const approval=value("승인번호"),date=CardLedger.normalizeDate(value("거래일시").slice(0,10)),amount=CardLedger.amountValue(value("승인금액"));
+    if(!/^\d{4,16}$/.test(approval)||!date||amount===null)return null;
+    // 취소된 승인은 내역서의 취소 줄(취소일·음수 금액)과 짝이 맞도록 읽는다.
+    const cancelDate=CardLedger.normalizeDate(value("취소일시").slice(0,10));
+    return {date:cancelDate||date,approvedOn:date,approval,amount:cancelDate?-Math.abs(amount):amount,cancelled:!!cancelDate,
+      merchant:value("가맹점명",10),industry:value("업종",10),card:value("카드번호")};
+  }
+  // 승인전표 PDF면 {pdf, slips, skipped}(pdf는 열린 채 — 다 쓰면 destroy), 아니면 null. 앞 세 쪽에서 먼저 알아본다.
+  async function openSlips(file,progress=()=>{}){
+    const pdf=await openPdf(file);
+    try{
+      let seen=false;
+      for(let pn=1;pn<=Math.min(3,pdf.numPages)&&!seen;pn++){const {v,words}=await pageWords(await pdf.getPage(pn));seen=slipBoxes(words,v).length>0;}
+      if(!seen){await pdf.destroy();return null;}
+      const slips=[];let skipped=0;
+      for(let pn=1;pn<=pdf.numPages;pn++){
+        if(pn===1||pn%20===0)progress("승인전표 읽는 중 · "+pn+" / "+pdf.numPages+"쪽");
+        const page=await pdf.getPage(pn),{v,words}=await pageWords(page);page.cleanup();
+        for(const box of slipBoxes(words,v)){const slip=readSlip(box);if(slip)slips.push({...slip,page:pn,box});else skipped++;}
+      }
+      return {pdf,slips,skipped};
+    }catch(e){await pdf.destroy();throw e;}
+  }
+  // 전표마다 그 영역만 잘라 JPEG와 한 장짜리 PDF로 만든다(쪽은 한 번만 그린다).
+  async function slipReceipts(pdf,slips,progress=()=>{}){
+    const receipts=[],canvas=document.createElement("canvas");let shown=0;
+    try{
+      for(const [i,slip] of slips.entries()){
+        if(slip.page!==shown){
+          const page=await pdf.getPage(slip.page),viewport=page.getViewport({scale:SLIP_SCALE});
+          canvas.width=Math.ceil(viewport.width);canvas.height=Math.ceil(viewport.height);
+          await page.render({canvasContext:canvas.getContext("2d"),viewport,background:"white"}).promise;page.cleanup();shown=slip.page;
+        }
+        if(i===0||(i+1)%10===0)progress("승인전표 이미지 저장 준비 · "+(i+1)+" / "+slips.length+"장");
+        const {left,top,width,height}=slip.box,crop=document.createElement("canvas");
+        crop.width=Math.round(width*SLIP_SCALE);crop.height=Math.round(height*SLIP_SCALE);
+        crop.getContext("2d").drawImage(canvas,left*SLIP_SCALE,top*SLIP_SCALE,width*SLIP_SCALE,height*SLIP_SCALE,0,0,crop.width,crop.height);
+        const image=await new Promise(resolve=>crop.toBlob(resolve,"image/jpeg",.85));
+        const w=crop.width,h=crop.height;crop.width=crop.height=0;
+        if(!image)throw new Error("승인전표 이미지를 만들지 못했습니다.");
+        const {date,approval,amount,merchant,card,cancelled}=slip,id="slip-key:"+JSON.stringify([date,approval,amount,card]);
+        receipts.push({id,name:date+" 승인전표 "+approval+(cancelled?" 취소":"")+".pdf",blob:receiptPdf(image,w,h,width,height),
+          pages:[{id:id+":1",blob:image}],chargeId:null,receiptMatch:{date,approval,amount},readValues:{date:[date],approval:[approval],amount:[amount],merchant:merchant?[merchant]:[]}});
+      }
+    }finally{canvas.width=canvas.height=0;}
+    return receipts;
+  }
+  // pick: 읽은 전표 중 이미지로 만들 것만 고르는 함수(없으면 전부).
+  async function approvalSlips(file,progress=()=>{},pick=null){
+    const opened=await openSlips(file,progress);
+    if(!opened)return {receipts:[],skipped:0,recognized:false};
+    try{
+      const chosen=pick?await pick(opened.slips):opened.slips;
+      return {receipts:await slipReceipts(opened.pdf,chosen,progress),skipped:opened.skipped,recognized:true,total:opened.slips.length};
+    }finally{await opened.pdf.destroy();}
+  }
+  // 미리보기용: 한 쪽만 그려 이미지 주소로 돌려준다(509쪽짜리도 고른 쪽만 그린다).
+  async function pageImageUrl(pdf,n){
+    const page=await pdf.getPage(n),normal=page.getViewport({scale:1}),viewport=page.getViewport({scale:Math.min(2,1400/Math.max(normal.width,normal.height))});
+    const canvas=document.createElement("canvas");canvas.width=Math.ceil(viewport.width);canvas.height=Math.ceil(viewport.height);
+    try{
+      await page.render({canvasContext:canvas.getContext("2d"),viewport,background:"white"}).promise;
+      const blob=await new Promise(resolve=>canvas.toBlob(resolve,"image/jpeg",.88));
+      if(!blob)throw new Error("PDF 쪽을 그리지 못했습니다.");
+      return URL.createObjectURL(blob);
+    }finally{canvas.width=canvas.height=0;page.cleanup();}
+  }
+  async function pdfPageCount(file){const pdf=await openPdf(file);try{return pdf.numPages;}finally{await pdf.destroy();}}
   function matchesCharge(file,row){
     const r=file.receiptMatch;return !!(r&&row?.approval&&r.date===row.date&&r.approval===String(row.approval).trim()&&r.amount===Number(row.amount));
   }
@@ -189,7 +252,7 @@
     return output.join("\n");
   }
   // ---- AI 문자 인식: 사이트 서버(/api/moarok/ocr)가 Claude로 읽는다. 연결·한도 문제면 위의 기기 안 인식으로 이어 간다. ----
-  const AI_URL=new URL("/api/moarok/ocr",location.origin).href,AI_LIMIT=3.6e6;
+  const AI_URL=new URL("/api/moarok/ocr",location.origin).href,AI_LIMIT=3.6e6,AI_WHOLE_PDF_PAGES=20,LOCAL_OCR_PAGES=20;
   class AiUnavailable extends Error{}
   async function aiRequest(mode,blobs,{hint="",signal}={}){
     const form=new FormData();form.append("mode",mode);if(hint)form.append("hint",hint);
@@ -207,8 +270,9 @@
   }
   const won=v=>{const n=CardLedger.amountValue(v);return n===null?String(v||""):n.toLocaleString("ko-KR");};
   async function aiStatement(file,pages,progress,signal){
-    // 원본 PDF가 작으면 통째로 보낸다 — 글자 층과 앞뒤 쪽(명세서 기간)을 함께 읽어 더 정확하다.
-    if(file&&file.size<=AI_LIMIT&&await kind(file)==="pdf"){
+    // 원본 PDF가 작고 짧으면 통째로 보낸다 — 글자 층과 앞뒤 쪽(명세서 기간)을 함께 읽어 더 정확하다.
+    // 쪽이 많은 PDF를 통째로 보내면 한 번에 수십만 토큰이 들고 답이 길이 한도에서 잘린다(2026-12-07 509쪽 사례).
+    if(file&&file.size<=AI_LIMIT&&pages.length<=AI_WHOLE_PDF_PAGES&&await kind(file)==="pdf"){
       progress("AI가 카드 사용내역을 읽는 중");
       const r=await aiRequest("statement",[file],{signal});return {rows:r.rows||[],period:r.period||""};
     }
@@ -232,6 +296,8 @@
       return {rows,text,source:"ai"};
     }catch(e){
       if(e.name==="AbortError")throw e;
+      // 기기 안 인식은 한 쪽에 수십 초 — 쪽이 많으면 몇 시간이 걸리므로 하지 않는다.
+      if(pages.length>LOCAL_OCR_PAGES)return {rows:[],text:"",source:"none",note:e.message+" 쪽이 "+pages.length+"쪽이라 이 기기에서 읽기는 건너뛰었습니다"};
       progress((e instanceof AiUnavailable?e.message+" ":"")+"이 기기에서 글자를 읽습니다. 시간이 조금 걸립니다.");
       const text=await recognize(pages,progress,signal);
       return {rows:CardLedger.scanRows(text),text,source:"local",note:e.message};
@@ -251,5 +317,5 @@
       return {source:"local",values:CardLedger.receiptValues(await recognize(pages,progress,signal))};
     }
   }
-  window.EvidenceFiles={attachment,kind,digest,workbook,industryIndex,recognize,approvalSlips,matchesCharge,normalizeImage,readStatement,readReceipt};
+  window.EvidenceFiles={attachment,kind,digest,workbook,industryIndex,recognize,approvalSlips,openSlips,slipReceipts,pageImageUrl,pdfPageCount,matchesCharge,normalizeImage,readStatement,readReceipt};
 })();

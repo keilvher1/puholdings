@@ -2,13 +2,13 @@
   "use strict";
   window.createStatementImport=({el,store,notify,refresh})=>{
     const $=id=>document.getElementById(id),L=CardLedger,F=EvidenceFiles;
-    const labels=["거래일","가맹점","승인금액(원)","승인번호"];
+    const labels=["거래일","가맹점","승인금액(원)","승인번호"],MAX_SCAN_PAGES=40;
     let active=null;
     function button(label,fn){const b=el("button","smallbutton",label);b.onclick=fn;return b;}
     function status(msg){$("importStatus").textContent=msg;}
     function close(){
       if(active?.saving)return;
-      active?.abort.abort();for(const url of active?.urls||[])URL.revokeObjectURL(url);
+      active?.abort.abort();for(const url of active?.urls||[])URL.revokeObjectURL(url);void active?.pdf?.destroy();
       active=null;$("importDialog").close();
     }
     function grid(s){
@@ -68,6 +68,15 @@
           if(!s.sheets.length)throw new Error("읽을 수 있는 시트가 없습니다.");
           s.controls=el("div","mapping");root.append(s.controls,s.grid);s.busy=false;sheetControls(s);return;
         }
+        if(await F.kind(file)==="pdf"){
+          // 하나카드 승인전표 PDF는 PDF에 든 글자를 바로 읽는다 — AI·문자 인식 없이 몇 초, 비용 없음.
+          const opened=await F.openSlips(file,msg=>{if(active===s)status(msg);});
+          if(active!==s){void opened?.pdf.destroy();return;}
+          if(opened){s.pdf=opened.pdf;return showSlips(s,opened);}
+          // 쪽이 아주 많은 스캔 PDF는 미리보기·AI 인식 모두 감당하기 어렵다(쪽마다 그리고 읽어야 한다).
+          const count=await F.pdfPageCount(file);if(active!==s)return;
+          if(count>MAX_SCAN_PAGES)throw new Error("PDF가 "+count+"쪽이라 한 번에 읽기 어렵습니다. 카드사 엑셀 내역서를 올리거나 "+MAX_SCAN_PAGES+"쪽 이하로 나눠 올려 주세요.");
+        }
         const attached=await F.attachment(file,msg=>{if(active===s)status(msg);});if(active!==s)return;
         const pages=attached.pages||[attached],layout=el("div","scanReview"),original=el("section","scanOriginal");
         original.append(el("h3","","스캔 원본"));
@@ -86,7 +95,7 @@
           s.rows=[...read.rows,...s.rows];
           // 읽은 결과와 할 일은 표 바로 위에 크게 — 바닥글은 진행 상황만.
           const ai=read.source==="ai",callout=el("div","importResult"+(ai?"":" warn"));
-          callout.append(el("strong","",ai?"AI가 거래 "+read.rows.length+"건을 읽었습니다":"AI 인식을 쓰지 못해 이 기기에서 읽었습니다"),
+          callout.append(el("strong","",ai?"AI가 거래 "+read.rows.length+"건을 읽었습니다":read.source==="none"?"AI 인식을 쓰지 못했습니다":"AI 인식을 쓰지 못해 이 기기에서 읽었습니다"),
             el("span","",(ai?"":"사유: "+(read.note||"연결 문제").replace(/[.。]\s*$/,"")+". 정확도가 낮을 수 있습니다. ")+
               (s.rows.length?"원본과 거래일·가맹점·금액을 대조하고 빠진 행을 추가하세요.":"날짜가 있는 거래 행을 찾지 못했습니다. 원본을 보며 거래를 추가하세요.")));
           if(!ai)callout.append(button("AI로 다시 읽기",()=>{const again=s.file;close();void open(again);}));
@@ -96,6 +105,28 @@
         if(active===s){s.busy=false;grid(s);}
       }catch(e){if(active===s){status(e.message||"파일을 읽을 수 없습니다.");s.busy=false;}}
     }
+    // 승인전표 모드: 전표마다 거래 한 줄. 원본은 고른 쪽만 그때그때 그린다(509쪽이어도 첫 쪽만).
+    function showSlips(s,{pdf,slips,skipped}){
+      const layout=el("div","scanReview"),original=el("section","scanOriginal");
+      original.append(el("h3","","승인전표 원본"));
+      const img=el("img"),sel=el("select"),full=el("a","fileLink","선택한 쪽 크게 보기");
+      sel.setAttribute("aria-label","승인전표 원본 쪽");img.alt="하나카드 승인전표 원본";full.target="_blank";full.rel="noopener";
+      for(let n=1;n<=pdf.numPages;n++)sel.add(new Option(n+" / "+pdf.numPages+"쪽",n));
+      let turn=0;
+      const show=async n=>{const t=++turn;try{const url=await F.pageImageUrl(pdf,n);if(t!==turn||active!==s){URL.revokeObjectURL(url);return;}s.urls.push(url);img.src=url;full.href=url;}catch{}};
+      sel.onchange=()=>void show(+sel.value);original.append(sel,img,full);void show(1);
+      const edit=el("section");layout.append(original,edit);$("importContents").append(layout);edit.append(s.grid);
+      const kept=slips.filter(x=>!x.cancelled),cancelled=slips.length-kept.length;
+      s.slips=slips;s.keepSlips=true;
+      s.rows=kept.map((x,i)=>({row:i+1,date:x.date,merchant:x.merchant,amount:x.amount.toLocaleString("ko-KR"),approval:x.approval,industry:x.industry}));
+      const callout=el("div","importResult"),keep=el("label","slipKeep"),check=el("input");
+      check.type="checkbox";check.checked=true;check.onchange=()=>{s.keepSlips=check.checked;};
+      keep.append(check,document.createTextNode("승인전표를 거래별 카드승인 영수증으로도 저장 (등록할 때 이미지로 만듭니다)"));
+      callout.append(el("strong","","하나카드 승인전표 "+slips.length+"장에서 거래 "+kept.length+"건을 읽었습니다"),
+        el("span","","PDF에 든 글자를 그대로 읽어 AI는 쓰지 않았습니다."+(cancelled?" 취소된 승인 "+cancelled+"건은 거래에 넣지 않고 영수증으로만 둡니다.":"")+(skipped?" 읽지 못한 전표 "+skipped+"장은 원본을 보며 거래를 추가하세요.":"")),keep);
+      edit.prepend(callout);
+      s.busy=false;grid(s);status("거래를 확인한 뒤 등록하세요.");
+    }
     $("commitImport").onclick=async()=>{
       const s=active;if(!s||s.busy||s.saving)return;
       const rows=s.rows.map(L.validated),invalid=rows.findIndex(r=>!r);
@@ -103,7 +134,20 @@
       s.saving=true;$("commitImport").disabled=true;$("closeImport").disabled=true;
       try{
         const result=await store.ingest({id:s.id,name:s.file.name,blob:s.file,format:s.sheets?"sheet":"scan"},L.keys(rows,s.id,s.sheets?.[s.sheet]?.name||"scan"));
-        s.saving=false;close();await refresh();notify("새 거래 "+result.added+"건을 등록했습니다. 기존 거래 "+result.existing+"건은 유지했습니다."+(result.deleted?" 삭제 항목 "+result.deleted+"건은 제외했습니다.":""));
+        let slipNote="";
+        if(s.slips&&s.keepSlips){
+          // 전표 이미지를 만들어 50장씩 저장하고, 승인번호·날짜·금액이 같은 거래에 바로 잇는다.
+          try{
+            const receipts=await F.slipReceipts(s.pdf,s.slips,msg=>status(msg));let added=0,matched=0;
+            for(let i=0;i<receipts.length;i+=50){
+              const r=await store.registerMedia([],receipts.slice(i,i+50));added+=r.addedReceipts;matched+=r.matched;
+              status("영수증 저장 중 · "+Math.min(i+50,receipts.length)+" / "+receipts.length+"장");
+            }
+            slipNote=" 승인전표 "+added+"장을 영수증으로 저장하고 거래 "+matched+"건에 연결했습니다.";
+            window.dispatchEvent(new Event("moarok:media"));
+          }catch(e){slipNote=" 승인전표 이미지는 저장하지 못했습니다("+(e.name==="QuotaExceededError"?"브라우저 저장 공간 부족":"오류")+"). 사진·영수증 자료 연결에서 PDF를 다시 올릴 수 있습니다.";}
+        }
+        s.saving=false;close();await refresh();notify("새 거래 "+result.added+"건을 등록했습니다. 기존 거래 "+result.existing+"건은 유지했습니다."+(result.deleted?" 삭제 항목 "+result.deleted+"건은 제외했습니다.":"")+slipNote);
       }catch(e){status("저장하지 못했습니다. 브라우저 저장 공간을 확인해 주세요.");s.saving=false;grid(s);}
       finally{$("closeImport").disabled=false;}
     };

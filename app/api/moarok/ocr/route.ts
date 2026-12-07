@@ -17,6 +17,9 @@ const MODEL = process.env.MOAROK_OCR_MODEL?.trim() || "claude-opus-5-5"
 // Vercel 함수 요청 본문 한도(4.5MB) 안쪽. 화면은 사진을 JPEG로 줄여 이 안에 맞춰 보낸다.
 const MAX_BODY_BYTES = 4 * 1024 * 1024
 const MAX_IMAGES = 6
+// PDF는 이 쪽 수까지만 통째로 보낸다. 509쪽 승인전표 PDF를 통째로 보내자 요청 한 번에 입력 90만 토큰이 들고
+// 답이 길이 한도에서 잘렸다(2026-12-07). 긴 문서는 화면이 쪽별 이미지로 나눠 보낸다.
+const MAX_PDF_PAGES = 20
 const CLIENT_DAILY_REQUESTS = positiveInt(process.env.MOAROK_OCR_CLIENT_DAILY, 200)
 const DAILY_REQUESTS = positiveInt(process.env.MOAROK_OCR_DAILY, 1000)
 const DAILY_INPUT_TOKENS = positiveInt(process.env.MOAROK_OCR_DAILY_TOKENS, 5_000_000)
@@ -93,6 +96,16 @@ function mediaTypeOf(bytes: Uint8Array): MediaType | null {
 }
 
 // 같은 사이트의 모아록 화면에서 보낸 요청만 받는다(브라우저는 POST에 Origin을 붙인다).
+// 페이지 트리의 /Count 중 가장 큰 값. 객체 스트림으로 압축된 PDF는 못 찾을 수 있다(그때는 본문 크기 한도만 적용).
+function pdfPageCount(bytes: Uint8Array): number {
+  const text = Buffer.from(bytes).toString("latin1")
+  let pages = 0
+  for (const m of text.matchAll(/\/Type\s*\/Pages\b[^>]*?\/Count\s+(\d+)|\/Count\s+(\d+)[^>]*?\/Type\s*\/Pages\b/g)) {
+    pages = Math.max(pages, Number(m[1] ?? m[2]))
+  }
+  return pages
+}
+
 function fromThisSite(request: Request): boolean {
   const origin = request.headers.get("origin")
   const host = request.headers.get("x-forwarded-host") ?? request.headers.get("host")
@@ -175,6 +188,10 @@ export async function POST(request: Request) {
     const data = Buffer.from(bytes).toString("base64")
     if (type === "application/pdf") {
       if (files.length > 1) return fail(400, "PDF는 한 번에 하나씩 읽을 수 있습니다.")
+      const pages = pdfPageCount(bytes)
+      if (pages > MAX_PDF_PAGES) {
+        return fail(413, `PDF가 ${pages}쪽이라 AI로 한 번에 읽기 어렵습니다. ${MAX_PDF_PAGES}쪽 이하로 나눠 올려 주세요.`, { fallback: false })
+      }
       content.push({ type: "document", source: { type: "base64", media_type: type, data } })
     } else {
       content.push({ type: "image", source: { type: "base64", media_type: type, data } })

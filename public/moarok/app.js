@@ -222,15 +222,17 @@
       if(part.key==="receipts"){
         try{
           if(await EvidenceFiles.kind(file)==="pdf"){
-            const parsed=await EvidenceFiles.approvalSlips(file);
+            if(doc.rev||pendingCharge)await refreshLinked(true);
+            // 여러 장짜리 승인전표 PDF는 이 회의의 거래에 맞는 전표(연결된 거래가 없으면 고른 전표)만 이미지로 만든다.
+            const asFile=x=>({receiptMatch:{date:x.date,approval:x.approval,amount:x.amount},readValues:{merchant:[x.merchant]},slip:x});
+            const pick=async slips=>linkedCharges.length?slips.filter(x=>linkedCharges.some(row=>EvidenceFiles.matchesCharge(asFile(x),row)))
+              :slips.length===1?slips:(await chooseSlips(slips.map(asFile))).map(f=>f.slip);
+            const parsed=await EvidenceFiles.approvalSlips(file,notify,pick);
             if(target!==doc)return;
             if(parsed.recognized){
-              if(doc.rev||pendingCharge)await refreshLinked(true);
-              const matches=linkedCharges.length?parsed.receipts.filter(f=>linkedCharges.some(row=>EvidenceFiles.matchesCharge(f,row))):parsed.receipts;
-              if(!matches.length){rejected.push(file.name+" · 일치하는 전표 없음");continue;}
-              const chosen=matches.length===1||linkedCharges.length?matches:await chooseSlips(matches);
+              if(!parsed.receipts.length){rejected.push(file.name+" · "+(linkedCharges.length?"일치하는 전표 없음":"고른 전표 없음"));continue;}
               const present=new Set([...doc.receipts,...linkedFiles,...accepted].map(f=>f.id));
-              accepted.push(...chosen.filter(f=>!present.has(f.id)));continue;
+              accepted.push(...parsed.receipts.filter(f=>!present.has(f.id)));continue;
             }
           }
           accepted.push(await EvidenceFiles.attachment(file,notify));

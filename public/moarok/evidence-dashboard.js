@@ -99,7 +99,9 @@
       const accepted=[],errors=[],slips=[];const row=state.rows.find(r=>r.id===id);
       for(const file of files){try{
         if(await F.kind(file)==="pdf"){
-          const parsed=await F.approvalSlips(file);
+          // 거래 하나에 놓은 승인전표 PDF는 그 거래와 맞는 전표만 이미지로 만든다(509장짜리도 금방 끝난다).
+          const pick=id?slips=>slips.filter(x=>F.matchesCharge({receiptMatch:{date:x.date,approval:x.approval,amount:x.amount}},row)):null;
+          const parsed=await F.approvalSlips(file,notify,pick);
           if(parsed.recognized){
             const matches=id?parsed.receipts.filter(f=>F.matchesCharge(f,row)):parsed.receipts;
             if(!matches.length||(id&&matches.length!==1))errors.push(file.name+" · 연결할 전표를 하나로 확인할 수 없습니다.");
@@ -114,6 +116,7 @@
         errors.push("승인전표 "+result.addedReceipts+"건 등록 · 거래 "+result.matched+"건 새로 연결");
       }
       if(accepted.length)await store.addFiles(accepted,id);await refresh();
+      if(slips.length||accepted.length)window.dispatchEvent(new Event("moarok:media"));
       notify([accepted.length?accepted.length+"개 영수증을 "+(id?"거래에 연결했습니다.":"미배정 파일함에 넣었습니다."):"",...errors].filter(Boolean).join(" "));
     }
     async function saveChange(id,fn){await store.change(id,fn);await refresh();}

@@ -122,6 +122,16 @@ describe("POST /api/moarok/ocr", () => {
     expect(content.at(-1).text).toContain("앞 쪽에서 확인한 명세서 기간: 2026년 11월 이용분")
   })
 
+  it("쪽이 많은 PDF는 Claude에 보내기 전에 413으로 거절한다(통째로 보내면 수십만 토큰)", async () => {
+    const long = new TextEncoder().encode("%PDF-1.7\n2 0 obj\n<</Type/Pages/Count 509/Kids[4 0 R]>>\nendobj\n")
+    const res = await post({ mode: "statement", file: file(long, "slips.pdf") })
+    expect(res.status).toBe(413)
+    expect(await res.json()).toMatchObject({ fallback: false })
+    expect(create).not.toHaveBeenCalled()
+    const short = new TextEncoder().encode("%PDF-1.7\n2 0 obj\n<</Count 3/Kids[4 0 R 5 0 R 6 0 R]/Type/Pages>>\nendobj\n")
+    expect((await post({ mode: "statement", file: file(short, "statement.pdf") })).status).toBe(200)
+  })
+
   it("거절·길이 초과는 422, 요청 한도 초과는 429 — 모두 화면이 기기 안 인식으로 이어 가도록 fallback 표시", async () => {
     fakeResponse = answer({}, "refusal")
     let res = await post({ mode: "receipt", file: file(JPEG, "a.jpg") })
