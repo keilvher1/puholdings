@@ -1,0 +1,14 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "overused-font",
+        "value": "arial",
+        "createdAt": "2026-12-07T06:27:56.271Z",
+        "reason": "approved design: homepage is a 1:1 copy of the renewal mock the user supplied (commit 97c8231); Arial is that design's numeral face, reused for stat numbers in app/saas-theme.css; global CLAUDE.md says the project's fixed fonts win over impeccable taste"
+      }
+    ]
+  }
+}
