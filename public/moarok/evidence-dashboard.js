@@ -4,7 +4,7 @@
     // 화면에 보이는 오류 문구는 한국어만(우리 쪽 문구는 그대로, 브라우저 영어 문구는 대신 말한다)
     const said=(e,fallback)=>/[가-힣]/.test(e?.message||"")?e.message:fallback;
     const $=id=>document.getElementById(id),store=createEvidenceStore(db),F=EvidenceFiles,E=MoarokEvidence;
-    let state={rows:[],docs:[],files:[],sources:[]},selected="",page=0,serial=0,revealDetail=false,lastVisible=[],filter="all",period="",periodKeys=null,jumpTo=null,shownDetail="";
+    let state={rows:[],docs:[],files:[],sources:[]},selected="",page=0,serial=0,revealDetail=false,lastVisible=[],filter="all",period="",periodKeys=null,jumpTo=null,shownDetail="",pageTo="",allMonths=[];
     const urls=new Map(),reading=new Set(),picked=new Set(),money=n=>Number(n).toLocaleString("ko-KR")+"원",listSize=15;
     const phone=matchMedia("(max-width: 899px)");
     // 날짜는 "12월 2일", 올해가 아니면 연도를 붙인다. 기록 시각은 "12월 3일 14:02".
@@ -378,6 +378,7 @@
     function renderPeriods(){
       const sel=$("chargePeriod"),months=[...new Set(state.rows.filter(r=>!r.deletedAt&&/^\d{4}-\d{2}/.test(r.date||"")).map(r=>r.date.slice(0,7)))].sort().reverse();
       if(period&&!months.includes(period))period="";
+      allMonths=[...months].reverse();
       const key=months.join(",");
       if(key!==periodKeys){
         periodKeys=key;
@@ -387,22 +388,16 @@
       }
       sel.value=period;sel.disabled=months.length<2&&!period;
     }
-    // 표지가 너무 많으면 같은 비율로 줄여 그린다(정확한 개수는 범례가 말한다).
-    // 띠: 증빙 대상 거래마다 표의 네 칸(회의록·본문·영수증·사진) 표지를 한 묶음으로, 빠진 것이 많은 거래부터 한 줄에 놓는다.
-    // 띠 너비에 들어가는 묶음만 그리고 나머지는 '외 N건' — 거래가 수백 건이어도 표를 밀어내지 않는다.
-    let stripGroups=[];
-    const GROUP_W=45,stripWatch=new ResizeObserver(()=>fillStrip());
-    function fillStrip(){
-      const strip=$("evidenceBuoys").querySelector(".strip");if(!strip||!stripGroups.length)return;
-      // 모두 그렸을 때의 너비까지만 늘어난다 — 거래가 적어도 범례가 표지 바로 옆에 붙는다(넘치면 아래에서 '외 N건'으로 줄인다)
-      strip.style.maxWidth=(stripGroups.length*GROUP_W-6)+"px";
-      const width=strip.clientWidth;if(!width||strip.dataset.width===String(width))return;
-      strip.dataset.width=String(width);strip.replaceChildren();
-      let fit=Math.max(1,Math.floor((width+6)/GROUP_W));
-      if(fit<stripGroups.length)fit=Math.max(1,Math.floor((width+6-64)/GROUP_W));
-      for(const marks of stripGroups.slice(0,fit)){const grp=el("span","grp");for(const k of marks)grp.append(svgUse("#b-"+k,"bm"));strip.append(grp);}
-      if(fit<stripGroups.length)strip.append(el("span","more","외 "+(stripGroups.length-fit).toLocaleString("ko-KR")+"건"));
+    // 띠: 요약 문장 + 열쇠(거래 수·범례) + 수심도(sounding.js) — 고른 기간의 증빙 대상 거래를 거래일 자리에 부표 하나씩 찍고,
+    // 부표를 누르면 그 거래가 열린다. 거래가 수백 건이어도 자르지 않는다. 수심도 요소는 한 번 만들어 계속 쓴다
+    // (다시 만들면 바뀐 부표만 자리 잡는 움직임과 키보드로 짚던 자리를 잃는다).
+    let chart=null;
+    function bandKey(){
+      const buoys=$("evidenceBuoys");
+      if(!chart){chart=createSoundingChart({onOpen:id=>void choose(id,null,true)});buoys.replaceChildren(el("div","buoyKey"),chart.root);}
+      const key=buoys.querySelector(".buoyKey");key.replaceChildren();return key;
     }
+    const monthEnd=m=>new Date(Date.UTC(+m.slice(0,4),+m.slice(5,7),0)).toISOString().slice(0,10);
     function legendList(items){
       const legend=el("ul","legend");
       for(const [k,label] of [["ok","있음"],["part","보완"],["miss","없음"],["na","대상 아님"]]){
@@ -411,13 +406,12 @@
       }
       return legend;
     }
-    function renderBand(rowCount,counts,items,total,groups){
-      const sum=$("evidenceSummary"),buoys=$("evidenceBuoys");sum.replaceChildren();buoys.replaceChildren();buoys.hidden=false;
-      stripGroups=[];stripWatch.disconnect();
+    function renderBand(rowCount,counts,total,units){
+      const sum=$("evidenceSummary"),key=bandKey();sum.replaceChildren();
       if(!rowCount){
         sum.append(state.rows.length?"고른 기간에 거래가 없습니다.":"카드 사용내역서를 불러오면 거래마다 회의록·본문·영수증·사진을 표지로 찍어, 빠진 증빙부터 보여 줍니다.");
         // 처음 온 사람도 표지를 바로 읽도록 범례는 거래가 없을 때도 둔다
-        buoys.append(legendList(null));return;
+        key.append(legendList(null));chart.hide();return;
       }
       const n=v=>v.toLocaleString("ko-KR"),part=(label,v,cls,unit="")=>{const item=el("span","item");item.append(label+" ",el("b",cls||"",n(v)),unit);return [item];};
       const dot=()=>el("span","sep","·");
@@ -428,13 +422,14 @@
       }
       else sum.append(...part("증빙 대상",counts.required,"","건"),dot(),...part("대조 완료",counts.done,counts.done?"ok":""),dot(),...part("대조 대기",counts.ready),dot(),
         ...part("보완 필요",counts.missing,counts.missing?"miss":""),dot(),...part("분류 필요",counts.unclassified),dot(),...part("합계",total,"","원"));
-      if(!groups.length){buoys.append(legendList(null));return;}
-      const count=(g,k)=>g.marks.filter(x=>x===k).length;
-      stripGroups=groups.sort((a,b)=>count(b,"miss")-count(a,"miss")||count(b,"part")-count(a,"part")||a.date.localeCompare(b.date)).map(g=>g.marks);
-      const strip=el("span","strip");strip.setAttribute("role","img");
-      strip.setAttribute("aria-label","증빙 대상 거래 "+n(groups.length)+"건, 거래마다 회의록·본문·영수증·사진 네 칸: 있음 "+n(items.ok)+"칸, 보완 "+n(items.part)+"칸, 없음 "+n(items.miss)+"칸. 빠진 것이 많은 거래부터 그렸습니다.");
-      buoys.append(el("span","buoyCount","거래 "+n(groups.length)+"건"),strip,legendList(items));
-      fillStrip();stripWatch.observe(strip);
+      const first=period||allMonths[0],last=period||allMonths.at(-1);
+      if(!units.length||!first){key.append(legendList(null));chart.hide();return;}
+      // 범례 숫자는 거래 수다 — 네 칸이 모두 있으면 있음, 보완할 칸이 있으면 보완, 없는 칸이 하나라도 있으면 없음(수심도 부표와 같다).
+      // 모두 더하면 요약 문장의 '증빙 대상 N건'이 되므로 거래 수를 따로 적지 않는다.
+      const by={ok:0,part:0,miss:0};for(const u of units)by[u.state]++;
+      key.append(legendList(by));
+      chart.root.setAttribute("aria-label","거래일별 증빙: 증빙 대상 거래 "+n(units.length)+"건 — 네 칸이 모두 있는 거래 "+n(by.ok)+"건, 보완할 칸이 있는 거래 "+n(by.part)+"건, 없는 칸이 있는 거래 "+n(by.miss)+"건. 좌우 화살표로 날짜를, 위아래 화살표로 같은 날짜 묶음 안의 거래를 옮기고 Enter로 엽니다.");
+      chart.update({units,start:first+"-01",end:monthEnd(last)});
     }
     function renderChips(counts){
       const host=$("chargeChips");host.replaceChildren();
@@ -448,9 +443,10 @@
         host.append(chip);
       }
     }
-    async function choose(id,item=null){
+    async function choose(id,item=null,fromChart=false){
       if(id!==selected&&!await leavePane())return;
-      selected=id;revealDetail=!item;jumpTo=item;render();
+      // 수심도에서 고른 거래는 표에서도 보이게 그 쪽으로 넘긴다(칩·검색에 가려져 있으면 풀어 준다)
+      selected=id;revealDetail=!item;jumpTo=item;pageTo=fromChart?id:"";render();
     }
     function chargeTable(visible,maxAmount,multiYear){
       const table=el("table","chargeTable"),head=el("thead"),hr=el("tr"),body=el("tbody");
@@ -502,25 +498,34 @@
       const focus=focusKey();
       release();renderPeriods();
       const inPeriod=r=>!period||(r.date||"").startsWith(period);
-      const counts={all:0,required:0,unclassified:0,missing:0,ready:0,done:0,off:0,deleted:0},items={ok:0,part:0,miss:0},groups=[];let total=0;
+      const counts={all:0,required:0,unclassified:0,missing:0,ready:0,done:0,off:0,deleted:0},units=[];let total=0;
       const rows=[];
       for(const r of state.rows){
         if(!inPeriod(r))continue;
         if(r.deletedAt){counts.deleted++;rows.push({r,st:{stage:"deleted",message:"삭제됨",cls:{}}});continue;}
         const st=store.status(r,state.docs,state.files);counts.all++;counts[st.stage]++;
-        if(st.cls.required===true){counts.required++;total+=Number(r.amount)||0;const m=itemStatesRaw(r,st);for(const k in m)items[m[k]]++;groups.push({date:r.date||"",marks:ITEMS.map(([k])=>m[k])});}
+        if(st.cls.required===true){
+          counts.required++;total+=Number(r.amount)||0;
+          // 수심도 부표 하나 = 거래 하나: 네 칸 중 가장 나쁜 표지(없음 > 보완 > 있음)
+          const m=Object.values(itemStatesRaw(r,st));
+          if(/^\d{4}-\d{2}-\d{2}/.test(r.date||""))units.push({id:r.id,date:r.date,state:m.includes("miss")?"miss":m.includes("part")?"part":"ok",text:dateText(r.date)+" "+r.merchant+" · "+money(r.amount)+" · "+st.message});
+        }
         rows.push({r,st});
       }
       if(filter==="deleted"&&!counts.deleted)filter="all";
-      renderBand(rows.length,counts,items,total,groups);renderChips(counts);keyControls($("chargeChips"),"chip:");
+      const hay=x=>(x.r.merchant+" "+x.r.approval+" "+x.r.date+" "+dateText(x.r.date)+" "+x.r.amount).toLowerCase();
+      const want=({r,st})=>filter==="deleted"?!!r.deletedAt:!r.deletedAt&&(filter==="all"||(filter==="required"?st.cls?.required===true:st.stage===filter));
+      if(pageTo){const t=rows.find(x=>x.r.id===pageTo);if(t&&(!want(t)||!hay(t).includes($("chargeSearch").value.trim().toLowerCase()))){filter="all";$("chargeSearch").value="";}}
+      renderBand(rows.length,counts,total,units);renderChips(counts);keyControls($("chargeChips"),"chip:");
       $("chargeDetail").closest(".evLayout").classList.toggle("noCharges",!state.rows.length);
       const query=$("chargeSearch").value.trim().toLowerCase();
-      const want=({r,st})=>filter==="deleted"?!!r.deletedAt:!r.deletedAt&&(filter==="all"||(filter==="required"?st.cls?.required===true:st.stage===filter));
-      const matches=rows.filter(x=>want(x)&&(x.r.merchant+" "+x.r.approval+" "+x.r.date+" "+dateText(x.r.date)+" "+x.r.amount).toLowerCase().includes(query)).sort((a,b)=>b.r.date.localeCompare(a.r.date)||a.r.merchant.localeCompare(b.r.merchant));
+      const matches=rows.filter(x=>want(x)&&hay(x).includes(query)).sort((a,b)=>b.r.date.localeCompare(a.r.date)||a.r.merchant.localeCompare(b.r.merchant));
+      if(pageTo){const i=matches.findIndex(x=>x.r.id===pageTo);if(i>=0)page=Math.floor(i/listSize);pageTo="";}
       page=Math.max(0,Math.min(page,Math.ceil(matches.length/listSize)-1));
       const visible=matches.slice(page*listSize,(page+1)*listSize);lastVisible=visible;
       // 회의록 패널이 열려 있으면 그 패널의 거래를 계속 고른 상태로 둔다(검색·필터로 목록이 바뀌어도).
       if(!paneOpen()&&!visible.some(x=>x.r.id===selected))selected=visible[0]?.r.id||"";
+      chart?.select(selected);
       const live=rows.filter(x=>!x.r.deletedAt),maxAmount=Math.max(1,...live.map(x=>Number(x.r.amount)||0));
       const multiYear=new Set(live.map(x=>(x.r.date||"").slice(0,4))).size>1;
       const list=$("chargeList");list.replaceChildren();

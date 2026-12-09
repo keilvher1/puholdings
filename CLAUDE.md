@@ -74,7 +74,7 @@
   접속지별 15분 8회·전체 1시간 300회 실패면 잠시 막는다. 모든 `/api/moarok/*`과 `/api/file?pathname=moarok/…`은 `hasMoarokSession()`을 확인한다.
 - 들어올 때 이름을 한 번 묻고(브라우저 `moarok.member`) 수정·대조 기록에 남긴다. `잠그기`(`#lockNow`)는 쿠키를 지우고, 고르면 이 기기 자료도 지운다.
   지운 회의록은 휴지통(되살리기·영구 삭제), 거래는 '목록에서 빼기' 뒤 '삭제한 거래' 칩에서 되살린다.
-- 첫 화면은 PC 증빙 현황, 휴대폰 회의록 작성(해시 `#evidence`·`#library`·`#editor`는 그대로). 증빙 현황은 요약 띠(`#evidenceBand`: 요약 문장·거래별 네 칸 표지·범례),
+- 첫 화면은 PC 증빙 현황, 휴대폰 회의록 작성(해시 `#evidence`·`#library`·`#editor`는 그대로). 증빙 현황은 요약 띠(`#evidenceBand`: 요약 문장·범례(거래 수)·수심도 `sounding.js` — 거래마다 부표 하나를 거래일 자리에 자르지 않고 찍고, 누르면 그 거래가 열린다),
   상태 칩(`#chargeChips`, aria-pressed), 거래 표(표지 칸을 누르면 그 거래가 열리고 상세의 그 항목으로 이동), 오른쪽 상세(자체 스크롤)로 된다.
 - 화면은 브라우저 IndexedDB를 그대로 쓰고 `shared-sync.js`가 바뀐 기록만 `/api/moarok/sync`(moarok_records, 이력 moarok_record_history)와 주고받는다(나중에 올린 쪽이 이김).
   파일은 `/api/moarok/files`로 Vercel Blob `moarok/files/{sha256}.{ext}`(private)에 올리고 기록에는 `{$file:{pathname,size,type}}`만 남긴다.

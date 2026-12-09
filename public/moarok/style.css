@@ -116,24 +116,37 @@ h1:focus{outline:none}
 .searchbox input{padding-left:34px}
 
 /* ---------- 증빙 현황: 얕은 물 띠 ---------- */
-.band{margin:0 -32px;padding:12px 32px 13px;background:var(--tint);border-block:1px solid var(--line);display:grid;row-gap:9px}
-.sum{font-size:var(--text-body);color:var(--ink)}
+.band{margin:0 -32px;padding:12px 32px 10px;background:var(--tint);border-block:1px solid var(--line);display:flex;flex-wrap:wrap;align-items:center;gap:8px 24px}
+.sum{flex:1 1 auto;min-width:0;font-size:var(--text-body);color:var(--ink)}
 .sum b{font-weight:700}
 .sum .ok{color:var(--ok-ink)}.sum .miss{color:var(--miss-ink)}
 .sum .sep{margin:0 7px;color:var(--ink-2)}
 .sum .item{white-space:nowrap}
 .sum .done{display:inline-flex;align-items:center;gap:6px;color:var(--ok-ink)}
 .sum .doneMark{width:14px;height:14px;flex:none}
-.buoys{display:flex;align-items:center;flex-wrap:wrap;gap:8px 14px;font-size:var(--text-label);color:var(--ink-2)}
-.strip{display:flex;align-items:center;gap:6px;flex:1 1 240px;min-width:0;overflow:hidden}
-.strip .grp{display:inline-flex;gap:1px;flex:none}
-.strip .bm{width:9px;height:9px}
-.strip .more{flex:none;color:var(--ink-2);white-space:nowrap}
-.legend:first-child{margin-left:0}
+/* 열쇠(거래 수·범례)는 요약 문장 오른쪽에 붙고 자리가 모자라면 다음 줄로 — 수심도는 띠 너비 전체를 쓴다 */
+.buoys{display:contents}
+.buoyKey{display:flex;align-items:center;flex-wrap:wrap;gap:4px 14px;font-size:var(--text-label);color:var(--ink-2)}
 .bm{width:10px;height:10px}
-.legend{display:flex;flex-wrap:wrap;gap:4px 18px;margin:0 0 0 10px;padding:0;list-style:none}
+.legend{display:flex;flex-wrap:wrap;gap:4px 18px;margin:0;padding:0;list-style:none}
 .legend li{display:flex;align-items:center;gap:6px}
 .legend b{color:var(--ink);font-weight:700}
+/* 수심도(sounding.js): 거래일 자리에 거래마다 부표 하나, 빠진 것이 바닥. 그림자 없이 선과 부표 색만 쓴다 */
+.sounding{flex:1 0 100%;position:relative;min-width:0}
+.sounding[hidden]{display:none}
+.soundSvg{display:block;overflow:visible;stroke:none;stroke-width:1}
+.sounding.over{cursor:pointer}
+.sounding .base,.sounding .tick{stroke:var(--ink-3);stroke-width:1}
+.sounding text{font-size:var(--text-caption);font-weight:400;fill:var(--ink-2)}
+.sounding text.major{font-weight:700}
+/* 촘촘한 네모: 있음은 속 빈 네모, 보완은 잉크 테두리, 없음은 꽉 찬 네모 — 색을 못 봐도 셋이 갈린다 */
+.sounding .dot.ok{fill:none;stroke:var(--buoy-ok);stroke-width:1}
+.sounding .dot.part{fill:var(--buoy-part);stroke:var(--ink);stroke-width:.8}
+.sounding .dot.miss{fill:var(--buoy-miss)}
+/* 짚은 거래는 2px 남색 테두리, 열린 거래는 날짜 축 밑 남색 막대 */
+.sounding .ring{fill:none;stroke:var(--navy);stroke-width:2;pointer-events:none}
+.sounding .selMark{fill:var(--navy)}
+.soundTip{position:absolute;z-index:3;padding:3px 8px;background:var(--surface);border:1px solid var(--ink-2);border-radius:var(--radius-tag);font-size:var(--text-label);line-height:1.4;color:var(--ink);max-width:100%;width:max-content;pointer-events:none}
 
 /* ---------- 증빙 현황: 표와 상세 ---------- */
 .evLayout{display:grid;grid-template-columns:minmax(0,1fr) 392px;margin-right:-32px;align-items:start}
@@ -565,9 +578,10 @@ html.checking .shell,html.locked .shell{display:none}
 
 /* ---------- 움직임: 두 단계로 딱 끊는다 ---------- */
 .mark.flip svg{animation:buoySnap .18s steps(2,jump-end)}
+.sounding .flip{animation:buoySnap .18s steps(2,jump-end);transform-box:fill-box;transform-origin:center}
 @keyframes buoySnap{from{transform:scale(1.7)}to{transform:scale(1)}}
 @media(prefers-reduced-motion:reduce){
-  .mark.flip svg{animation:none}
+  .mark.flip svg,.sounding .flip{animation:none}
   #toast.show{transition:none}
 }
 
@@ -630,7 +644,6 @@ html.checking .shell,html.locked .shell{display:none}
   .band{margin:0 -16px;padding-inline:16px}
   h1{font-size:1.5rem;line-height:2rem}
   .filters .searchbox{margin-left:0;width:100%}
-  .legend{margin-left:0}
   .dategrid{grid-template-columns:1.1fr 1fr}
   .paper{padding:22px;min-height:340px}
   .mapping{grid-template-columns:repeat(2,minmax(0,1fr))}
