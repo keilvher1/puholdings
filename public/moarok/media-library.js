@@ -76,7 +76,7 @@
         status.textContent="사진 "+result.addedPhotos+"장과 영수증 "+result.addedReceipts+"건을 등록했습니다. 거래 "+result.matched+"건에 영수증을 연결했습니다."+
           (data.skipped?" 자동으로 읽을 수 없는 항목 "+data.skipped+"개는 건너뛰었습니다.":"");
         await counts();await updated();
-      }catch(e){status.textContent=e.name==="QuotaExceededError"?"저장 공간이 부족합니다.":"자료를 등록하지 못했습니다. "+e.message;notify(status.textContent);}
+      }catch(e){status.textContent=e.name==="QuotaExceededError"?"저장 공간이 부족합니다.":"자료를 등록하지 못했습니다."+(/[가-힣]/.test(e?.message||"")?" "+e.message:" 잠시 뒤 다시 시도해 주세요.");notify(status.textContent);}
       finally{buttons.forEach(b=>b.disabled=false);}
     }
     zip.onchange=()=>register(zip,([file])=>openBundle(file));folder.onchange=()=>register(folder,localPhotos);
@@ -88,9 +88,13 @@
         catch{out.skipped++;}
       }return out;
     });
-    void counts().catch(()=>{});
+    // 잠금을 풀기 전에는 저장소를 열지 않는다(이 기기 자료를 지운 뒤 빈 저장소가 다시 생기지 않게).
+    const live=()=>window.MoarokSync?.isUnlocked?.()!==false;
+    if(live())void counts().catch(()=>{});
+    window.addEventListener("moarok:unlocked",()=>void counts().catch(()=>{}));
+    window.addEventListener("moarok:locked",()=>{$("mediaCount").textContent="";status.textContent="";});
     // 다른 곳(카드 사용내역서 불러오기의 승인전표 저장 등)에서 자료가 늘면 개수를 다시 센다.
-    window.addEventListener("moarok:media",()=>void counts().catch(()=>{}));
+    window.addEventListener("moarok:media",()=>{if(live())void counts().catch(()=>{});});
   }
   window.MediaLibrary={setup};
 })();

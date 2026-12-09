@@ -1,0 +1,964 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-09T14:30:16+00:00",
+  "title": "Design System: 모아록",
+  "extensions": {
+    "colorMeta": {
+      "navy": {
+        "role": "primary",
+        "displayName": "영일만 남색",
+        "canonical": "#0e2a47",
+        "oklch": "oklch(28.0% 0.063 251.8)",
+        "tonalRamp": [
+          "#030c18",
+          "#162638",
+          "#2e445c",
+          "#486482",
+          "#6985a5",
+          "#8fa8c4",
+          "#b7cce3",
+          "#e0f0ff"
+        ]
+      },
+      "navy-2": {
+        "role": "primary",
+        "displayName": "선택 남색",
+        "canonical": "#1c3f64",
+        "oklch": "oklch(36.1% 0.076 251.8)",
+        "tonalRamp": [
+          "#010c1a",
+          "#12263c",
+          "#294461",
+          "#436488",
+          "#6385ac",
+          "#8aa8ca",
+          "#b3cce8",
+          "#ddf1ff"
+        ]
+      },
+      "navy-hover": {
+        "role": "primary",
+        "displayName": "호버 남색",
+        "canonical": "#163a5e",
+        "oklch": "oklch(34.2% 0.076 251.0)",
+        "tonalRamp": [
+          "#010c1a",
+          "#12263c",
+          "#294460",
+          "#426488",
+          "#6386ab",
+          "#8aa8ca",
+          "#b3cce8",
+          "#ddf1ff"
+        ]
+      },
+      "navy-line": {
+        "role": "primary",
+        "displayName": "레일 선",
+        "canonical": "#26496f",
+        "oklch": "oklch(39.8% 0.076 252.0)",
+        "tonalRamp": [
+          "#010c1a",
+          "#12263c",
+          "#294461",
+          "#436489",
+          "#6385ac",
+          "#8aa8ca",
+          "#b3cce9",
+          "#ddf1ff"
+        ]
+      },
+      "navy-edge": {
+        "role": "primary",
+        "displayName": "레일 테두리",
+        "canonical": "#3b5d82",
+        "oklch": "oklch(46.9% 0.072 251.5)",
+        "tonalRamp": [
+          "#020c19",
+          "#13263b",
+          "#2b445f",
+          "#446486",
+          "#6585aa",
+          "#8ba8c8",
+          "#b4cce7",
+          "#def1ff"
+        ]
+      },
+      "rail-text": {
+        "role": "primary",
+        "displayName": "레일 글자",
+        "canonical": "#b9d0e3",
+        "oklch": "oklch(84.6% 0.036 243.0)",
+        "tonalRamp": [
+          "#050c12",
+          "#1b2630",
+          "#354450",
+          "#516473",
+          "#718595",
+          "#96a8b6",
+          "#bdcbd7",
+          "#e5f0fa"
+        ]
+      },
+      "rail-mark": {
+        "role": "primary",
+        "displayName": "레일 표지",
+        "canonical": "#7d9fbc",
+        "oklch": "oklch(68.8% 0.057 244.5)",
+        "tonalRamp": [
+          "#020c16",
+          "#152736",
+          "#2d4558",
+          "#47657e",
+          "#6886a0",
+          "#8ea9c0",
+          "#b6cce0",
+          "#dff1ff"
+        ]
+      },
+      "rail-foot": {
+        "role": "primary",
+        "displayName": "레일 바닥 글자",
+        "canonical": "#dce9f4",
+        "oklch": "oklch(92.8% 0.020 243.4)",
+        "tonalRamp": [
+          "#080c0f",
+          "#20262b",
+          "#3b434a",
+          "#58636b",
+          "#79848d",
+          "#9da6ae",
+          "#c2cad1",
+          "#e9eff5"
+        ]
+      },
+      "rail-ok": {
+        "role": "tertiary",
+        "displayName": "레일 저장됨 초록",
+        "canonical": "#46b37b",
+        "oklch": "oklch(68.9% 0.130 157.7)",
+        "tonalRamp": [
+          "#001202",
+          "#003014",
+          "#00512c",
+          "#007545",
+          "#339865",
+          "#6ab98c",
+          "#9bdab4",
+          "#ccfcde"
+        ]
+      },
+      "rail-miss": {
+        "role": "tertiary",
+        "displayName": "레일 오류 자홍",
+        "canonical": "#e0559f",
+        "oklch": "oklch(65.3% 0.188 350.6)",
+        "tonalRamp": [
+          "#230010",
+          "#4a002c",
+          "#760d4c",
+          "#a4266e",
+          "#cb4c90",
+          "#e87bb1",
+          "#ffa8d3",
+          "#ffd6f7"
+        ]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "남먹",
+        "canonical": "#10243a",
+        "oklch": "oklch(25.6% 0.049 252.3)",
+        "tonalRamp": [
+          "#050c15",
+          "#1a2634",
+          "#334356",
+          "#4f637b",
+          "#6f859e",
+          "#94a7bd",
+          "#bbcbde",
+          "#e3f0ff"
+        ]
+      },
+      "ink-2": {
+        "role": "neutral",
+        "displayName": "보조 글자",
+        "canonical": "#4a6178",
+        "oklch": "oklch(48.3% 0.046 248.8)",
+        "tonalRamp": [
+          "#040c14",
+          "#1a2633",
+          "#334455",
+          "#4e6479",
+          "#6f859c",
+          "#94a7bb",
+          "#bbcbdc",
+          "#e3f0fe"
+        ]
+      },
+      "ink-3": {
+        "role": "neutral",
+        "displayName": "옅은 글자",
+        "canonical": "#5d7287",
+        "oklch": "oklch(54.3% 0.041 248.6)",
+        "tonalRamp": [
+          "#050c13",
+          "#1b2631",
+          "#354453",
+          "#506376",
+          "#718599",
+          "#96a7b9",
+          "#bccbda",
+          "#e4f0fc"
+        ]
+      },
+      "line": {
+        "role": "neutral",
+        "displayName": "선",
+        "canonical": "#c3d6e3",
+        "oklch": "oklch(86.6% 0.027 237.6)",
+        "tonalRamp": [
+          "#060c10",
+          "#1d262d",
+          "#38444c",
+          "#54646e",
+          "#758590",
+          "#99a7b1",
+          "#bfcbd3",
+          "#e7f0f7"
+        ]
+      },
+      "line-2": {
+        "role": "neutral",
+        "displayName": "옅은 선",
+        "canonical": "#e0eaf1",
+        "oklch": "oklch(93.2% 0.014 238.0)",
+        "tonalRamp": [
+          "#090c0e",
+          "#212629",
+          "#3d4347",
+          "#5b6268",
+          "#7b8489",
+          "#9fa6ab",
+          "#c4cace",
+          "#eaeff3"
+        ]
+      },
+      "line-hover": {
+        "role": "neutral",
+        "displayName": "호버 선",
+        "canonical": "#a9c1d3",
+        "oklch": "oklch(79.9% 0.037 240.4)",
+        "tonalRamp": [
+          "#050c12",
+          "#1b272f",
+          "#344450",
+          "#506473",
+          "#718595",
+          "#96a8b6",
+          "#bcccd7",
+          "#e4f0fa"
+        ]
+      },
+      "tint": {
+        "role": "secondary",
+        "displayName": "얕은 물",
+        "canonical": "#e3f1f8",
+        "oklch": "oklch(95.0% 0.018 229.0)",
+        "tonalRamp": [
+          "#080c0e",
+          "#202629",
+          "#3b4448",
+          "#586369",
+          "#79848a",
+          "#9da7ac",
+          "#c2cbcf",
+          "#e9f0f3"
+        ]
+      },
+      "tint-2": {
+        "role": "secondary",
+        "displayName": "더 얕은 물",
+        "canonical": "#f1f7fb",
+        "oklch": "oklch(97.3% 0.008 236.6)",
+        "tonalRamp": [
+          "#0a0b0d",
+          "#232527",
+          "#3f4345",
+          "#5d6265",
+          "#7e8386",
+          "#a1a6a9",
+          "#c6cacc",
+          "#eceff1"
+        ]
+      },
+      "mat": {
+        "role": "secondary",
+        "displayName": "책상",
+        "canonical": "#e8eff4",
+        "oklch": "oklch(94.8% 0.010 238.5)",
+        "tonalRamp": [
+          "#090b0d",
+          "#222628",
+          "#3e4346",
+          "#5d6266",
+          "#7d8387",
+          "#a1a6a9",
+          "#c5cacd",
+          "#ebeff1"
+        ]
+      },
+      "surface": {
+        "role": "neutral",
+        "displayName": "흰 작업면",
+        "canonical": "#ffffff",
+        "oklch": "oklch(100.0% 0.000 89.9)",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#252525",
+          "#424242",
+          "#616161",
+          "#828282",
+          "#a5a5a5",
+          "#c9c9c9",
+          "#eeeeee"
+        ]
+      },
+      "bar": {
+        "role": "secondary",
+        "displayName": "금액 막대",
+        "canonical": "#7d9fbc",
+        "oklch": "oklch(68.8% 0.057 244.5)",
+        "tonalRamp": [
+          "#020c16",
+          "#152736",
+          "#2d4558",
+          "#47657e",
+          "#6886a0",
+          "#8ea9c0",
+          "#b6cce0",
+          "#dff1ff"
+        ]
+      },
+      "buoy-ok": {
+        "role": "tertiary",
+        "displayName": "있음 초록",
+        "canonical": "#1d7a4c",
+        "oklch": "oklch(51.5% 0.112 156.5)",
+        "tonalRamp": [
+          "#001103",
+          "#002f16",
+          "#064f2e",
+          "#1f7248",
+          "#469568",
+          "#76b68f",
+          "#a4d8b6",
+          "#d2fae0"
+        ]
+      },
+      "buoy-part": {
+        "role": "tertiary",
+        "displayName": "보완 노랑",
+        "canonical": "#e9b919",
+        "oklch": "oklch(80.6% 0.160 89.2)",
+        "tonalRamp": [
+          "#180600",
+          "#391f00",
+          "#5c3b00",
+          "#835900",
+          "#a67b00",
+          "#c4a03a",
+          "#e4c679",
+          "#ffedb2"
+        ]
+      },
+      "buoy-miss": {
+        "role": "tertiary",
+        "displayName": "없음 자홍",
+        "canonical": "#b4177a",
+        "oklch": "oklch(51.7% 0.204 349.0)",
+        "tonalRamp": [
+          "#240011",
+          "#4c002f",
+          "#78004f",
+          "#a71b72",
+          "#cf4694",
+          "#ec77b5",
+          "#ffa5d6",
+          "#ffd3f9"
+        ]
+      },
+      "buoy-na": {
+        "role": "tertiary",
+        "displayName": "대상 아님",
+        "canonical": "#9fb8ca",
+        "oklch": "oklch(77.0% 0.038 239.3)",
+        "tonalRamp": [
+          "#050c12",
+          "#1a2730",
+          "#344450",
+          "#4f6473",
+          "#708695",
+          "#95a8b6",
+          "#bcccd7",
+          "#e4f1fa"
+        ]
+      },
+      "ok-ink": {
+        "role": "tertiary",
+        "displayName": "완료 글자 초록",
+        "canonical": "#1d7a4c",
+        "oklch": "oklch(51.5% 0.112 156.5)",
+        "tonalRamp": [
+          "#001103",
+          "#002f16",
+          "#064f2e",
+          "#1f7248",
+          "#469568",
+          "#76b68f",
+          "#a4d8b6",
+          "#d2fae0"
+        ]
+      },
+      "miss-ink": {
+        "role": "tertiary",
+        "displayName": "보완 필요 글자 자홍",
+        "canonical": "#b4177a",
+        "oklch": "oklch(51.7% 0.204 349.0)",
+        "tonalRamp": [
+          "#240011",
+          "#4c002f",
+          "#78004f",
+          "#a71b72",
+          "#cf4694",
+          "#ec77b5",
+          "#ffa5d6",
+          "#ffd3f9"
+        ]
+      },
+      "ok-tint": {
+        "role": "tertiary",
+        "displayName": "옅은 초록",
+        "canonical": "#e3f2ea",
+        "oklch": "oklch(94.8% 0.019 162.9)",
+        "tonalRamp": [
+          "#080c0a",
+          "#202723",
+          "#3b4540",
+          "#59655e",
+          "#79867f",
+          "#9da8a2",
+          "#c2ccc7",
+          "#e9f0ed"
+        ]
+      },
+      "miss-tint": {
+        "role": "tertiary",
+        "displayName": "옅은 자홍",
+        "canonical": "#fbe8f2",
+        "oklch": "oklch(94.9% 0.024 344.4)",
+        "tonalRamp": [
+          "#0f090c",
+          "#2b2227",
+          "#4a3e44",
+          "#6b5c64",
+          "#8d7d86",
+          "#aea0a8",
+          "#d1c5cb",
+          "#f5ebf0"
+        ]
+      },
+      "warn-ink": {
+        "role": "neutral",
+        "displayName": "경고 글자",
+        "canonical": "#6b4e00",
+        "oklch": "oklch(44.3% 0.091 83.8)",
+        "tonalRamp": [
+          "#140900",
+          "#322200",
+          "#543e0b",
+          "#785d21",
+          "#9a7e44",
+          "#baa271",
+          "#dbc79f",
+          "#fdedcd"
+        ]
+      },
+      "warn-bg": {
+        "role": "neutral",
+        "displayName": "경고 바탕",
+        "canonical": "#fbf1d3",
+        "oklch": "oklch(95.8% 0.041 91.7)",
+        "tonalRamp": [
+          "#0e0b03",
+          "#2a2516",
+          "#48422f",
+          "#696149",
+          "#8a8269",
+          "#aca58f",
+          "#cfc9b7",
+          "#f3eee0"
+        ]
+      },
+      "warn-line": {
+        "role": "neutral",
+        "displayName": "경고 선",
+        "canonical": "#e6cf8e",
+        "oklch": "oklch(85.9% 0.087 90.8)",
+        "tonalRamp": [
+          "#120a00",
+          "#2f2300",
+          "#50400f",
+          "#725f25",
+          "#958147",
+          "#b5a474",
+          "#d7c8a1",
+          "#f9eecf"
+        ]
+      },
+      "danger": {
+        "role": "neutral",
+        "displayName": "위험 빨강",
+        "canonical": "#b42318",
+        "oklch": "oklch(50.0% 0.182 29.5)",
+        "tonalRamp": [
+          "#260000",
+          "#4f0000",
+          "#7c1109",
+          "#ac2a1f",
+          "#d45141",
+          "#f17f6f",
+          "#ffac9d",
+          "#ffd9cc"
+        ]
+      },
+      "danger-hover": {
+        "role": "neutral",
+        "displayName": "위험 빨강 호버",
+        "canonical": "#912018",
+        "oklch": "oklch(43.2% 0.150 29.0)",
+        "tonalRamp": [
+          "#220000",
+          "#490805",
+          "#742119",
+          "#a13a2f",
+          "#c85d50",
+          "#e5877a",
+          "#ffb2a5",
+          "#ffddd2"
+        ]
+      },
+      "danger-line": {
+        "role": "neutral",
+        "displayName": "위험 선",
+        "canonical": "#e7b9b4",
+        "oklch": "oklch(82.5% 0.054 25.5)",
+        "tonalRamp": [
+          "#150706",
+          "#341e1c",
+          "#563936",
+          "#7b5653",
+          "#9e7773",
+          "#be9b98",
+          "#dfc1be",
+          "#ffe8e5"
+        ]
+      },
+      "danger-tint": {
+        "role": "neutral",
+        "displayName": "위험 바탕",
+        "canonical": "#fdf1f0",
+        "oklch": "oklch(96.7% 0.013 23.2)",
+        "tonalRamp": [
+          "#0e0a0a",
+          "#292423",
+          "#47403f",
+          "#685f5e",
+          "#89807f",
+          "#aba3a2",
+          "#cec7c6",
+          "#f3edec"
+        ]
+      },
+      "on-fill": {
+        "role": "neutral",
+        "displayName": "채움 위 글자",
+        "canonical": "#ffffff",
+        "oklch": "oklch(100.0% 0.000 89.9)",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#252525",
+          "#424242",
+          "#616161",
+          "#828282",
+          "#a5a5a5",
+          "#c9c9c9",
+          "#eeeeee"
+        ]
+      },
+      "on-fill-line": {
+        "role": "neutral",
+        "displayName": "채움 위 선",
+        "canonical": "rgba(255,255,255,.45)"
+      },
+      "on-fill-hover": {
+        "role": "neutral",
+        "displayName": "채움 위 호버",
+        "canonical": "rgba(255,255,255,.12)"
+      },
+      "selection": {
+        "role": "neutral",
+        "displayName": "선택 영역",
+        "canonical": "#c9e0ee",
+        "oklch": "oklch(89.4% 0.031 234.5)",
+        "tonalRamp": [
+          "#050c11",
+          "#1c272d",
+          "#36444d",
+          "#52646f",
+          "#728691",
+          "#97a8b2",
+          "#bdccd4",
+          "#e5f0f7"
+        ]
+      },
+      "scrollbar": {
+        "role": "neutral",
+        "displayName": "스크롤 막대",
+        "canonical": "#b3c7d6",
+        "oklch": "oklch(81.9% 0.030 240.3)",
+        "tonalRamp": [
+          "#060c11",
+          "#1d262e",
+          "#37444e",
+          "#536470",
+          "#748592",
+          "#98a7b3",
+          "#becbd5",
+          "#e6f0f8"
+        ]
+      },
+      "scrim": {
+        "role": "neutral",
+        "displayName": "대화상자 막",
+        "canonical": "rgba(14,42,71,.45)"
+      },
+      "print-ink": {
+        "role": "neutral",
+        "displayName": "인쇄 글자",
+        "canonical": "#111111",
+        "oklch": "oklch(17.8% 0.000 89.9)",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#252525",
+          "#424242",
+          "#616161",
+          "#828282",
+          "#a5a5a5",
+          "#c9c9c9",
+          "#eeeeee"
+        ]
+      },
+      "print-soft": {
+        "role": "neutral",
+        "displayName": "인쇄 보조 글자",
+        "canonical": "#444444",
+        "oklch": "oklch(38.7% 0.000 89.9)",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#252525",
+          "#424242",
+          "#616161",
+          "#828282",
+          "#a5a5a5",
+          "#c9c9c9",
+          "#eeeeee"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "headline": {
+        "displayName": "화면 제목",
+        "purpose": "h1 하나. 740px 이하는 headline-narrow."
+      },
+      "headline-narrow": {
+        "displayName": "좁은 화면 제목",
+        "purpose": "740px 이하의 h1. 1.5rem/2rem, 토큰 없이 미디어 쿼리 안에 값으로만."
+      },
+      "title": {
+        "displayName": "상세 제목",
+        "purpose": "오른쪽 상세의 가맹점 이름 하나."
+      },
+      "sheet": {
+        "displayName": "판 머리",
+        "purpose": "--text-sheet. 패널 머리, 잠금 카드 제목·브랜드, 대화상자 제목, 레일 브랜드, 양식 첨부 제목. 좁은 화면은 sheet-narrow."
+      },
+      "sheet-narrow": {
+        "displayName": "좁은 판 머리",
+        "purpose": "레일이 위 막대가 되는 1180px 이하의 브랜드와 520px 이하의 회의록 패널 머리. 1.0625rem, 값으로만."
+      },
+      "section": {
+        "displayName": "구역 제목",
+        "purpose": "--text-section. h2 구역 제목: 미배정 영수증, 빈 상태·빈 패널 제목, 주제 카드, 녹취 상자 머리."
+      },
+      "title-sm": {
+        "displayName": "블록 제목",
+        "purpose": "--text-title-sm. 상세 안의 h3 블록 제목·첨부·미리보기 머리."
+      },
+      "body": {
+        "displayName": "본문",
+        "purpose": "--text-body. 본문·표·안내. 설명 문단은 1.6, keep-all, 최대 72ch."
+      },
+      "label": {
+        "displayName": "이름표",
+        "purpose": "--text-label. 칩·상태 글자·입력칸 이름."
+      },
+      "caption": {
+        "displayName": "작은 머리",
+        "purpose": "--text-caption. 표 머리·달 구분·꼬리표(\"저장 전\" 포함)·가장 작은 버튼."
+      },
+      "input": {
+        "displayName": "입력 글자",
+        "purpose": "--text-input. 입력칸과 잠금 카드 비밀번호 칸. 16px 아래로 내리지 않는다."
+      },
+      "paper-title": {
+        "displayName": "양식 제목",
+        "purpose": "회의록 양식의 \"회 의 록\" 제목만. 인쇄 22pt."
+      }
+    },
+    "shadows": [],
+    "motion": [
+      {
+        "name": "buoy-snap",
+        "value": "transform .18s steps(2, jump-end), scale 1.7→1",
+        "purpose": "바뀐 부표 표지를 두 단계(각 90ms)로 끊어 제 크기로. 페이드 없음."
+      },
+      {
+        "name": "toast-snap",
+        "value": "transform .18s steps(2, jump-end), translateY 8px→4px→0",
+        "purpose": "알림 토스트는 처음부터 불투명하고 위치만 두 단계(각 90ms)로 끊어 올라온다. 투명도 단계 없음."
+      },
+      {
+        "name": "detail-arrival",
+        "value": "scroll behavior auto (instant); smooth only for 바로 가기 inside the open charge",
+        "purpose": "표의 표지 칸으로 연 거래는 상세의 그 항목에 바로 놓인다."
+      },
+      {
+        "name": "reduced-motion",
+        "value": "prefers-reduced-motion: reduce → none",
+        "purpose": "표지·토스트 움직임을 끄고 모든 스크롤 이동을 즉시로."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "wide",
+        "value": "1360px",
+        "note": "레일 200px, 상세 340px"
+      },
+      {
+        "name": "rail-to-bar",
+        "value": "1180px",
+        "note": "레일이 위 막대"
+      },
+      {
+        "name": "stack",
+        "value": "899px",
+        "note": "상세가 표 아래, 회의록 패널은 시트"
+      },
+      {
+        "name": "phone",
+        "value": "740px",
+        "note": "위 막대 두 줄, 여백 16px"
+      },
+      {
+        "name": "narrow",
+        "value": "520px",
+        "note": "입력 무리 한 칸"
+      },
+      {
+        "name": "evlist-fold (container)",
+        "value": "640px",
+        "note": "거래 표가 줄마다 두 단"
+      },
+      {
+        "name": "docpane-split (container)",
+        "value": "900px",
+        "note": "회의록 패널 편집·미리보기 나란히"
+      },
+      {
+        "name": "docpane-compact (container)",
+        "value": "679px",
+        "note": "패널 머리 격자"
+      }
+    ],
+    "radiusTokens": {
+      "fine": "--radius-fine",
+      "tag": "--radius-tag",
+      "base": "--radius",
+      "sheet": "--radius-sheet"
+    },
+    "typeTokens": {
+      "caption": "--text-caption",
+      "label": "--text-label",
+      "body": "--text-body",
+      "title-sm": "--text-title-sm",
+      "section": "--text-section",
+      "input": "--text-input",
+      "sheet": "--text-sheet"
+    },
+    "literalScales": "회의록 양식(.paper)은 문서 축척을 값으로, 인쇄는 pt로 둔다. h1 1.75rem·상세 제목 1.375rem과 좁은 화면 단계(1.5rem, 1.0625rem)도 값이다.",
+    "scope": {
+      "governs": "/moarok (public/moarok/)",
+      "notGoverned": [
+        {
+          "surface": "공개 홈페이지 리뉴얼",
+          "source": "components/home/, components/home/home-fonts.css"
+        },
+        {
+          "surface": "관리자·입주기업 포털 SaaS 테마",
+          "source": "app/saas-theme.css, CLAUDE.md §3"
+        }
+      ]
+    }
+  },
+  "components": [
+    {
+      "name": "주 버튼",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "화면마다 하나뿐인 주 행동(카드 사용내역서 불러오기, 회의록 저장).",
+      "html": "<button class=\"ds-btn ds-btn-primary\"><svg viewBox=\"0 0 20 20\" aria-hidden=\"true\"><path d=\"M10 12.5V3.5M6.5 7 10 3.5 13.5 7M4 12v3.5a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1V12\"/></svg>카드 사용내역서 불러오기</button>",
+      "css": ".ds-btn{font-family:\"PUH Noto Sans KR\",\"Apple SD Gothic Neo\",\"Malgun Gothic\",system-ui,sans-serif;display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 14px;border:1px solid var(--line);border-radius:var(--radius);background:var(--surface);color:var(--ink);font-size:var(--text-body);font-weight:700;white-space:nowrap;cursor:pointer}.ds-btn svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}.ds-btn-primary{background:var(--navy);border-color:var(--navy);color:var(--on-fill)}.ds-btn-primary:hover{background:var(--navy-2);border-color:var(--navy-2)}.ds-btn:focus-visible{outline:2px solid var(--navy);outline-offset:2px}"
+    },
+    {
+      "name": "테두리 버튼",
+      "kind": "button",
+      "refersTo": "button-outline",
+      "description": "주 행동 옆 보조 행동(새 회의록).",
+      "html": "<button class=\"ds-btn-outline\"><svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M12 5v14M5 12h14\"/></svg>새 회의록</button>",
+      "css": ".ds-btn-outline{font-family:\"PUH Noto Sans KR\",\"Apple SD Gothic Neo\",\"Malgun Gothic\",system-ui,sans-serif;display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 14px;border:1px solid var(--line);border-radius:var(--radius);background:var(--surface);color:var(--ink);font-size:var(--text-body);font-weight:700;cursor:pointer}.ds-btn-outline svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round}.ds-btn-outline:hover{border-color:var(--ink-3)}.ds-btn-outline:focus-visible{outline:2px solid var(--navy);outline-offset:2px}"
+    },
+    {
+      "name": "거르기 칩",
+      "kind": "chip",
+      "refersTo": "chip",
+      "description": "증빙 현황의 상태 거르기. 눌림은 남색 바탕, 건수는 상태 글자색.",
+      "html": "<div class=\"ds-chips\"><button class=\"ds-chip\" aria-pressed=\"true\">전체 <b>42</b></button><button class=\"ds-chip\" aria-pressed=\"false\">보완 필요 <b class=\"miss\">7</b></button><button class=\"ds-chip\" aria-pressed=\"false\">대조 완료 <b class=\"ok\">28</b></button></div>",
+      "css": ".ds-chips{display:flex;gap:6px;flex-wrap:wrap}.ds-chip{font-family:\"PUH Noto Sans KR\",\"Apple SD Gothic Neo\",\"Malgun Gothic\",system-ui,sans-serif;display:inline-flex;align-items:center;gap:6px;min-height:32px;padding:0 12px;border:1px solid var(--line);border-radius:var(--radius);background:var(--surface);color:var(--ink);font-size:var(--text-label);cursor:pointer;font-variant-numeric:tabular-nums}.ds-chip b{font-weight:700}.ds-chip b.ok{color:var(--ok-ink)}.ds-chip b.miss{color:var(--miss-ink)}.ds-chip:hover{border-color:var(--ink-3)}.ds-chip[aria-pressed=true]{background:var(--navy);border-color:var(--navy);color:var(--on-fill)}.ds-chip[aria-pressed=true] b{color:var(--on-fill)}.ds-chip:focus-visible{outline:2px solid var(--navy);outline-offset:2px}"
+    },
+    {
+      "name": "입력칸",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "회의록 양식 입력칸. 포커스는 테두리와 윤곽선이 모두 남색.",
+      "html": "<label class=\"ds-field\">회의 주제<input class=\"ds-input\" placeholder=\"예: 입주기업 협력 회의\"></label>",
+      "css": ".ds-field{font-family:\"PUH Noto Sans KR\",\"Apple SD Gothic Neo\",\"Malgun Gothic\",system-ui,sans-serif;display:grid;gap:6px;font-size:var(--text-label);font-weight:700;color:var(--ink)}.ds-input{font:inherit;display:block;width:100%;border:1px solid var(--line);border-radius:var(--radius);padding:9px 11px;background:var(--surface);color:var(--ink);font-size:var(--text-input);font-weight:400}.ds-input::placeholder{color:var(--ink-3)}.ds-input:hover{border-color:var(--line-hover)}.ds-input:focus-visible{outline:2px solid var(--navy);outline-offset:0;border-color:var(--navy)}"
+    },
+    {
+      "name": "남색 레일",
+      "kind": "nav",
+      "refersTo": "nav-item",
+      "description": "왼쪽 224px 레일의 브랜드와 메뉴 셋. 선택은 선택 남색 면.",
+      "html": "<nav class=\"ds-rail\"><div class=\"ds-brand\">모아록</div><button class=\"ds-nav\">증빙 현황</button><button class=\"ds-nav ds-sel\" aria-current=\"page\">회의록 보관함</button><button class=\"ds-nav\">회의록 작성</button></nav>",
+      "css": ".ds-rail{font-family:\"PUH Noto Sans KR\",\"Apple SD Gothic Neo\",\"Malgun Gothic\",system-ui,sans-serif;display:grid;gap:2px;width:224px;padding:22px 16px;background:var(--navy);color:var(--rail-text)}.ds-brand{padding:0 8px 20px;color:var(--on-fill);font-size:var(--text-sheet);font-weight:700}.ds-nav{font:inherit;display:flex;align-items:center;min-height:38px;padding:0 10px;border:0;border-radius:var(--radius);background:none;color:var(--rail-text);font-size:var(--text-body);text-align:left;cursor:pointer}.ds-nav:hover{background:var(--navy-hover);color:var(--on-fill)}.ds-nav.ds-sel{background:var(--navy-2);color:var(--on-fill);font-weight:700}.ds-nav:focus-visible{outline:2px solid var(--rail-text);outline-offset:2px}"
+    },
+    {
+      "name": "얕은 물 띠",
+      "kind": "custom",
+      "refersTo": "shallow-band",
+      "description": "증빙 현황 머리 아래 요약 문장·부표 줄·범례. 아래 줄은 모두 대조했을 때의 완료 한 줄 예시. 부표 줄은 묶음 수 × 45px − 6px까지만 자라 범례가 바로 옆에 붙는다.",
+      "html": "<section class=\"ds-band\"><p class=\"ds-sum\"><b>증빙 대상 42건</b><span class=\"sep\">·</span><b class=\"ok\">대조 완료 28</b><span class=\"sep\">·</span><b class=\"miss\">보완 필요 7</b></p><p class=\"ds-sum ds-done-line\"><span class=\"ds-done\"><svg viewBox=\"0 0 12 12\"><circle cx=\"6\" cy=\"6\" r=\"5\" style=\"fill:var(--buoy-ok)\"/></svg><b>2026년 12월 증빙 대상 42건을 모두 대조했습니다.</b></span><span class=\"sep\">·</span>합계 1,284,000원</p><ul class=\"ds-legend\"><li><svg viewBox=\"0 0 12 12\"><circle cx=\"6\" cy=\"6\" r=\"5\" style=\"fill:var(--buoy-ok)\"/></svg>있음</li><li><svg viewBox=\"0 0 12 12\"><path d=\"M6 .9 11.5 10.9H.5z\" style=\"fill:var(--buoy-part);stroke:var(--ink);stroke-width:1.2;stroke-linejoin:round\"/></svg>보완</li><li><svg viewBox=\"0 0 12 12\"><path d=\"M2 2l8 8M10 2l-8 8\" style=\"fill:none;stroke:var(--buoy-miss);stroke-width:2.5;stroke-linecap:round\"/></svg>없음</li><li><svg viewBox=\"0 0 12 12\"><path d=\"M3 6h6\" style=\"fill:none;stroke:var(--buoy-na);stroke-width:1.6;stroke-linecap:round\"/></svg>대상 아님</li></ul></section>",
+      "css": ".ds-band{font-family:\"PUH Noto Sans KR\",\"Apple SD Gothic Neo\",\"Malgun Gothic\",system-ui,sans-serif;display:grid;row-gap:9px;padding:12px 32px 13px;background:var(--tint);border-block:1px solid var(--line);color:var(--ink);font-size:var(--text-body);font-variant-numeric:tabular-nums}.ds-sum .ok{color:var(--ok-ink)}.ds-sum .miss{color:var(--miss-ink)}.ds-sum .sep{margin:0 7px;color:var(--ink-2)}.ds-done{display:inline-flex;align-items:center;gap:6px;color:var(--ok-ink)}.ds-done svg{width:14px;height:14px}.ds-legend{display:flex;flex-wrap:wrap;gap:4px 18px;margin:0;padding:0;list-style:none;font-size:var(--text-label);color:var(--ink)}.ds-legend li{display:flex;align-items:center;gap:6px;font-weight:700}.ds-legend svg{width:10px;height:10px}"
+    },
+    {
+      "name": "점검표 줄",
+      "kind": "custom",
+      "refersTo": "card",
+      "description": "상세의 네 항목 점검표: 부표 표지 · 항목 이름 · 내용.",
+      "html": "<ul class=\"ds-check\"><li><svg viewBox=\"0 0 12 12\"><circle cx=\"6\" cy=\"6\" r=\"5\" style=\"fill:var(--buoy-ok)\"/></svg><b>회의록</b><span>입주기업 협력 회의 · 12월 3일</span></li><li><svg viewBox=\"0 0 12 12\"><path d=\"M2 2l8 8M10 2l-8 8\" style=\"fill:none;stroke:var(--buoy-miss);stroke-width:2.5;stroke-linecap:round\"/></svg><b>영수증</b><span class=\"todo\">아직 없음</span></li></ul>",
+      "css": ".ds-check{font-family:\"PUH Noto Sans KR\",\"Apple SD Gothic Neo\",\"Malgun Gothic\",system-ui,sans-serif;list-style:none;margin:0;padding:0;border-top:1px solid var(--line);font-size:var(--text-body);color:var(--ink)}.ds-check li{display:grid;grid-template-columns:18px 52px minmax(0,1fr);column-gap:10px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line-2)}.ds-check svg{width:14px;height:14px}.ds-check b{font-weight:700}.ds-check .todo{color:var(--ink-2)}"
+    },
+    {
+      "name": "알림 토스트",
+      "kind": "custom",
+      "refersTo": "toast",
+      "description": "화면 아래 가운데 알림. 그림자 없이 남먹 바탕, 두 단계로 끊어 나타난다.",
+      "html": "<div class=\"ds-toast\">회의록을 저장했습니다<button class=\"ds-toast-act\">되돌리기</button></div>",
+      "css": ".ds-toast{font-family:\"PUH Noto Sans KR\",\"Apple SD Gothic Neo\",\"Malgun Gothic\",system-ui,sans-serif;display:inline-flex;align-items:center;gap:12px;padding:11px 16px;border:1px solid var(--navy-edge);border-radius:var(--radius);background:var(--ink);color:var(--on-fill);font-size:var(--text-body)}.ds-toast{animation:ds-rise .18s steps(2,jump-end)}@keyframes ds-rise{from{transform:translateY(8px)}to{transform:none}}@media(prefers-reduced-motion:reduce){.ds-toast{animation:none}}.ds-toast-act{font:inherit;min-height:30px;padding:0 10px;border:1px solid var(--on-fill-line);border-radius:var(--radius);background:none;color:var(--on-fill);font-weight:700;cursor:pointer}.ds-toast-act:hover{background:var(--on-fill-hover)}.ds-toast-act:focus-visible{outline:2px solid var(--on-fill);outline-offset:2px}"
+    }
+  ],
+  "narrative": {
+    "northStar": "영일만 해도",
+    "overview": "모아록은 해도(海圖)처럼 읽힌다. 해도가 얕은 물에 부표를 띄워 위험한 곳부터 보여 주듯, 카드 거래 한 줄마다 회의록·본문·영수증·사진 네 자리에 모양이 다른 표지(초록 원 있음, 노랑 삼각 보완, 자홍 ✕ 없음, 옅은 줄표 대상 아님)를 찍어 빠진 증빙이 먼저 눈에 들어오게 한다. 색만으로 구분하지 않고 모양이 먼저 말한다. 회색 숫자 타일 네 개와 색 배지만 달린 목록이 이 세계가 거부하는 기본값이다.\n\n화면은 업무 도구(Operate)다. 세계가 빌려주는 것은 글꼴·색·밀도와 대표 표현(부표 표지, 금액 막대, 얕은 물 띠) 하나뿐이고, 배치·탐색·조작은 익숙한 업무 도구 그대로다. 왼쪽 남색 레일(224px), 흰 작업면, 표와 오른쪽 상세(392px). 밀도는 높다 — PC에서 수백 건을 한 번에 훑고, 휴대폰에서는 표가 줄마다 두 단으로 접힌다. 해도는 평평한 인쇄물이라 그림자가 없고, 깊이는 선과 얕은 물 색면으로만 나눈다. 인쇄·PDF로 뽑은 회의록 양식이 그대로 증빙 서류가 되므로, 화면 안의 A4 미리보기도 같은 규칙으로 그린다.\n\n움직임은 거의 없다. 있는 것은 상태가 바뀌는 순간 하나 — 표지가 ✕에서 ●로 바뀔 때, 알림이 뜰 때 — 이고, 그마저 페이드 없이 두 단계(각 90ms)로 끊는다. 화면 이동은 움직임이 아니라 도착이다: 표의 표지 칸으로 연 거래는 상세의 그 항목에 바로 놓인다.",
+    "keyCharacteristics": [
+      "남색 레일 + 흰 작업면 + 얕은 물 색면(요약 띠·선택한 줄·안내에만)",
+      "상태는 모양 있는 SVG 표지 넷(원·삼각·✕·줄표)이 말하고, 상태색은 표지와 상태 글자에만 쓴다",
+      "금액·날짜·승인번호는 고정폭 숫자, 금액 아래 같은 축척의 막대",
+      "그림자 없음, 모서리 6px, 1px 선으로 나눈다",
+      "화면 글자는 모두 한국어, 글꼴은 \"PUH Noto Sans KR\" 하나"
+    ],
+    "rules": [
+      {
+        "name": "The 표지 전용 상태색 Rule",
+        "body": "초록·노랑·자홍은 부표 표지와 상태 글자(그리고 그 짝인 옅은 꼬리표)에만 쓴다. 버튼·배경·장식·차트에 상태색을 칠하지 않는다.",
+        "section": "colors"
+      },
+      {
+        "name": "The 토큰만 Rule",
+        "body": "색은 `public/moarok/style.css` `:root`의 토큰으로만 쓴다. 새 색이 필요하면 `:root`에 토큰을 더하고 부른다. CSS·JS·인라인 `style`에 값을 바로 쓰지 않는다. 예외는 CSS 변수를 읽지 못하는 두 곳뿐이다: select 화살표 SVG(`--select-chevron`, ink-2와 같은 값)와 `<meta name=\"theme-color\">`(navy와 같은 값).",
+        "section": "colors"
+      },
+      {
+        "name": "The 얕은 물 Rule",
+        "body": "얕은 물 색면(tint)은 요약 띠·선택한 줄·안내에만 깐다. 카드마다, 구역마다 깔면 \"여기를 보라\"는 뜻이 사라진다.",
+        "section": "colors"
+      },
+      {
+        "name": "The 한 글꼴 Rule",
+        "body": "글꼴은 \"PUH Noto Sans KR\" 하나다. 제목용 다른 글꼴, 시스템 글꼴 제목, 다른 웹 글꼴을 더하지 않는다. 위계는 굵기(400·500·700)와 크기로만 만든다.",
+        "section": "typography"
+      },
+      {
+        "name": "The 글자 토큰 Rule",
+        "body": "UI의 글자 크기는 `--text-*` 토큰으로 쓴다. 새 크기가 필요하면 단계를 먼저 정하고, 회의록 양식(화면·인쇄 공통 문서 축척)과 좁은 화면 전용 단계만 값으로 둔다.",
+        "section": "typography"
+      },
+      {
+        "name": "The 고정폭 숫자 Rule",
+        "body": "금액·날짜·승인번호·건수는 고정폭 숫자로 쓰고(전역 `tabular-nums`), 금액 열은 오른쪽 정렬한다.",
+        "section": "typography"
+      },
+      {
+        "name": "The 평평한 해도 Rule",
+        "body": "`box-shadow`·`drop-shadow`·글자 그림자를 쓰지 않는다. 겹친 것을 구분해야 하면 선 한 줄, 색면 한 단계, 또는 막(scrim)으로 한다.",
+        "section": "elevation"
+      },
+      {
+        "name": "The 스프라이트 Rule",
+        "body": "아이콘과 상태 표지는 언제나 스프라이트의 SVG 심볼(`<use href=\"#i-…\">`, `#b-…`)이다. ●▲✕ 같은 유니코드 글자, 이모지, 아이콘 글꼴로 그리지 않는다(화면 읽기용 숨은 글자와 주석은 예외).",
+        "section": "shapes"
+      }
+    ],
+    "dos": [
+      "**Do** 이 문서는 `/moarok`(`public/moarok/`)에만 적용한다. 홈페이지는 `components/home/`, 관리자·포털은 `app/saas-theme.css`와 `CLAUDE.md` 3절을 따른다.",
+      "**Do** 화면 글자는 모두 한국어로 쓴다.",
+      "**Do** 색은 `public/moarok/style.css` `:root` 토큰으로만 쓴다(필요하면 토큰을 먼저 더한다).",
+      "**Do** 증빙 상태는 부표 표지 넷(원·삼각·✕·줄표)과 그 이름으로 보이고, 목록·띠·범례·점검표가 같은 문법을 쓴다.",
+      "**Do** 금액·날짜·승인번호는 고정폭 숫자로, 금액 아래에는 같은 축척의 막대를 둔다.",
+      "**Do** 상태 변화는 페이드 없이 두 단계(각 90ms)로 끊고, `prefers-reduced-motion`에서는 끈다.",
+      "**Do** 글자 크기와 모서리는 `:root`의 `--text-*`·`--radius*` 토큰으로 쓴다(회의록 양식과 인쇄 pt는 예외).",
+      "**Do** 손가락 화면에서 누를 곳은 44px 이상, 입력 글자는 16px 이상으로 둔다.",
+      "**Do** 인쇄·PDF 양식은 필수 항목(일시·주제·작성자/참석자·주요내용·사진)을 빠뜨리지 않는다."
+    ],
+    "donts": [
+      "**Don't** 이 세계(남색 레일·얕은 물 띠·부표 표지·토큰 이름)를 홈페이지나 관리자·포털 화면에 가져가지 않는다.",
+      "**Don't** 그림자(`box-shadow`·`drop-shadow`·글자 그림자)를 쓰지 않는다.",
+      "**Don't** \"PUH Noto Sans KR\" 말고 다른 글꼴을 더하지 않는다.",
+      "**Don't** 새 UI 라이브러리·아이콘 패키지·아이콘 글꼴을 더하지 않는다.",
+      "**Don't** 아이콘이나 상태 표지를 ●▲✕ 같은 유니코드 글자나 이모지로 그리지 않는다. 스프라이트 SVG 심볼만 쓴다.",
+      "**Don't** 상태색(초록·노랑·자홍)을 버튼·배경·장식에 칠하지 않는다. 노랑을 글자색으로 쓰지 않는다.",
+      "**Don't** 증빙 \"없음\"의 자홍과 삭제·오류의 위험 빨강을 바꿔 쓰지 않는다.",
+      "**Don't** 회색 숫자 타일 네 개나 색 배지만 달린 목록으로 요약을 대신하지 않는다."
+    ]
+  }
+}

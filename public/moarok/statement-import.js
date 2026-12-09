@@ -14,19 +14,23 @@
     function grid(s){
       if(active!==s)return;
       const host=s.grid;host.replaceChildren();
-      const head=el("div","evTop");s.count=el("h3");head.append(s.count,button("거래 추가",()=>{
+      const head=el("div","evTop");s.count=el("h3");s.verdict=el("p","importVerdict");s.verdict.setAttribute("aria-live","polite");head.append(s.count,button("거래 추가",()=>{
         s.rows.push({date:"",merchant:"",amount:"",approval:"",row:"manual-"+(++s.nextManual)});s.page=Math.floor((s.rows.length-1)/20);grid(s);
-      }));host.append(head);
+      }));host.append(head,s.verdict);
       const box=el("div","gridScroll"),table=el("table","importTable"),tr=el("tr");
-      for(const name of [...labels,""])tr.append(el("th","",name));const thead=el("thead");thead.append(tr);table.append(thead);
+      for(const name of ["행",...labels,""]){const th=el("th","",name);th.scope="col";tr.append(th);}const thead=el("thead");thead.append(tr);table.append(thead);
       const tbody=el("tbody");
       s.page=Math.max(0,Math.min(s.page,Math.ceil(s.rows.length/20)-1));
       s.rows.slice(s.page*20,s.page*20+20).forEach((r,j)=>{
-        const row=el("tr"),idx=s.page*20+j;
+        const row=el("tr"),idx=s.page*20+j,label=rowLabel(s,r,idx),head=el("th","rowNo",label);head.scope="row";row.append(head);
         L.fields.forEach((key,k)=>{
-          const td=el("td"),inp=el("input");inp.value=r[key]??"";inp.setAttribute("aria-label",(idx+1)+"행 "+labels[k]);
-          if((key==="amount"&&L.amountValue(r.amount)===null)||(key==="date"&&!L.normalizeDate(r.date))||(key==="merchant"&&!r.merchant.trim()))inp.setAttribute("aria-invalid","true");
-          inp.placeholder=["YYYY-MM-DD","가맹점","0","선택"][k];inp.oninput=()=>{r[key]=inp.value;inp.removeAttribute("aria-invalid");if(key==="amount")totals(s);};
+          const td=el("td"),inp=el("input");inp.setAttribute("aria-label",label+(/^\d+$/.test(label)?"행 ":" ")+labels[k]);
+          // 금액은 천 단위 쉼표로 보여 준다(고칠 때는 쉼표가 있어도 그대로 읽는다).
+          const money=()=>{const n=L.amountValue(r.amount);return n===null?r.amount??"":n.toLocaleString("ko-KR");};
+          inp.value=key==="amount"?money():r[key]??"";
+          if(invalid(r,key))inp.setAttribute("aria-invalid","true");
+          inp.placeholder=["YYYY-MM-DD","가맹점","0","선택"][k];inp.oninput=()=>{r[key]=inp.value;inp.removeAttribute("aria-invalid");totals(s);};
+          if(key==="amount")inp.onblur=()=>{inp.value=money();if(invalid(r,key))inp.setAttribute("aria-invalid","true");};
           td.append(inp);row.append(td);
         });
         const td=el("td");td.append(button("제외",()=>{s.rows.splice(idx,1);grid(s);}));row.append(td);tbody.append(row);
@@ -35,11 +39,25 @@
       if(s.rows.length>20){const pager=el("div","pager");const prev=button("이전",()=>{s.page--;grid(s);}),next=button("다음",()=>{s.page++;grid(s);});prev.disabled=s.page===0;next.disabled=(s.page+1)*20>=s.rows.length;pager.append(prev,el("span","",(s.page+1)+" / "+Math.ceil(s.rows.length/20)),next);host.append(pager);}
       $("commitImport").disabled=!s.rows.length||s.busy||s.saving;totals(s);
     }
-    // 읽은 건수와 합계를 명세서의 합계와 맞춰 볼 수 있게 늘 보여 준다.
+    // 원본 파일의 행 번호(엑셀·CSV), 직접 추가한 줄은 "추가", 그 밖에는 목록 순서.
+    const rowLabel=(s,r,idx)=>String(r.row).startsWith("manual-")?"추가":s.sheets&&Number.isInteger(r.row)?String(r.row):String(idx+1);
+    const invalid=(r,key)=>key==="amount"?L.amountValue(r.amount)===null:key==="date"?!L.normalizeDate(r.date):key==="merchant"?!String(r.merchant||"").trim():false;
+    // 읽은 건수와 합계를 명세서의 합계와 맞춰 볼 수 있게 늘 보여 준다. 이미 등록된 거래는 등록할 때 그대로 두므로 미리 센다.
     function totals(s){
       const sum=s.rows.reduce((t,r)=>t+(L.amountValue(r.amount)??0),0),n=s.rows.length;
-      if(s.count)s.count.textContent="확인할 거래 "+n+"건"+(n?" · 합계 "+sum.toLocaleString("ko-KR")+"원":"");
-      $("commitImport").textContent=n?"확인한 거래 "+n+"건 등록":"확인한 거래 등록";
+      const valid=s.rows.map(L.validated).filter(Boolean),bad=n-valid.length;
+      const keyed=s.existing?L.keys(valid,s.id,s.sheets?.[s.sheet]?.name||"scan"):[],known=keyed.filter(r=>s.existing.has(r.id)).length;
+      if(s.count)s.count.textContent=n?"거래 "+n+"건 · 합계 "+sum.toLocaleString("ko-KR")+"원":"확인할 거래 없음";
+      if(s.verdict){
+        s.verdict.replaceChildren();
+        if(n){
+          // 이미 등록된 거래가 섞여 있으면 실제로 새로 들어갈 건수를 보여 준다(같은 내역서를 다시 올려도 겹치지 않는다).
+          s.verdict.append(el("span","ok",known?"새 거래 "+(valid.length-known)+"건":"등록 가능 "+valid.length+"건"));
+          if(bad)s.verdict.append(el("span","bad","확인 필요 "+bad+"건"));
+          if(known)s.verdict.append(el("span","known","이미 등록된 "+known+"건은 그대로 둠"));
+        }
+      }
+      $("commitImport").textContent=!n?"확인한 거래 등록":known?"새 거래 "+(valid.length-known)+"건 등록":"확인한 거래 "+n+"건 등록";
     }
     function sheetControls(s,changeSheet=true){
       const sheet=s.sheets[s.sheet];if(changeSheet)s.header=L.headerIndex(sheet.rows);
@@ -57,7 +75,9 @@
     }
     async function open(file){
       if(active)return;
-      const s={file,urls:[],abort:new AbortController(),rows:[],page:0,nextManual:0,busy:true,saving:false,sheet:0};active=s;
+      const s={file,urls:[],abort:new AbortController(),rows:[],page:0,nextManual:0,busy:true,saving:false,sheet:0,existing:null};active=s;
+      // 이미 등록된 거래(승인번호·날짜·금액이 같으면 같은 거래)를 미리 알아 둔다.
+      void store.snapshot().then(snap=>{if(active!==s)return;s.existing=new Set(snap.rows.map(r=>r.id));totals(s);}).catch(()=>{});
       $("importName").textContent=file.name;$("importDialog").showModal();$("commitImport").disabled=true;
       const root=$("importContents");root.replaceChildren();s.grid=el("div","importGrid");
       status("파일을 읽는 중입니다.");
@@ -91,7 +111,9 @@
           const read=await F.readStatement(file,pages,msg=>{if(active===s)status(msg);},s.abort.signal);
           if(active!==s)return;
           const details=el("details"),pre=el("pre","ocrText",read.text||"인식한 글자가 없습니다.");
-          details.append(el("summary","",read.source==="ai"?"AI가 읽은 내용 보기":"인식한 원문 보기"),pre);edit.prepend(details);
+          const sum=el("summary","",read.source==="ai"?"AI가 읽은 내용 보기":"인식한 원문 보기"),ns="http://www.w3.org/2000/svg",chev=document.createElementNS(ns,"svg"),use=document.createElementNS(ns,"use");
+          chev.setAttribute("class","sumChev");chev.setAttribute("aria-hidden","true");use.setAttribute("href","#i-chev");chev.append(use);sum.prepend(chev);
+          details.append(sum,pre);edit.prepend(details);
           s.rows=[...read.rows,...s.rows];
           // 읽은 결과와 할 일은 표 바로 위에 크게 — 바닥글은 진행 상황만.
           const ai=read.source==="ai",callout=el("div","importResult"+(ai?"":" warn"));
@@ -103,7 +125,7 @@
           status(s.rows.length?"대조를 마치면 등록하세요.":"");
         }catch(e){if(active===s)status("문자 인식을 완료하지 못했습니다. 원본을 보며 거래를 직접 추가할 수 있습니다.");}
         if(active===s){s.busy=false;grid(s);}
-      }catch(e){if(active===s){status(e.message||"파일을 읽을 수 없습니다.");s.busy=false;}}
+      }catch(e){if(active===s){status(/[가-힣]/.test(e?.message||"")?e.message:"파일을 읽지 못했습니다. 파일이 옮겨졌거나 지워졌다면 다시 골라 주세요.");s.busy=false;}}
     }
     // 승인전표 모드: 전표마다 거래 한 줄. 원본은 고른 쪽만 그때그때 그린다(509쪽이어도 첫 쪽만).
     function showSlips(s,{pdf,slips,skipped}){
@@ -130,7 +152,12 @@
     $("commitImport").onclick=async()=>{
       const s=active;if(!s||s.busy||s.saving)return;
       const rows=s.rows.map(L.validated),invalid=rows.findIndex(r=>!r);
-      if(invalid>=0){s.page=Math.floor(invalid/20);grid(s);status((invalid+1)+"행의 거래일, 가맹점, 원화 금액을 확인하거나 행을 제외하세요.");return;}
+      if(invalid>=0){
+        s.page=Math.floor(invalid/20);grid(s);
+        const label=rowLabel(s,s.rows[invalid],invalid);
+        status((label==="추가"?"직접 추가한 줄":label+"행")+"의 거래일, 가맹점, 원화 금액을 확인하거나 그 줄을 제외하세요.");
+        s.grid.querySelector('[aria-invalid="true"]')?.focus();return;
+      }
       s.saving=true;$("commitImport").disabled=true;$("closeImport").disabled=true;
       try{
         const result=await store.ingest({id:s.id,name:s.file.name,blob:s.file,format:s.sheets?"sheet":"scan"},L.keys(rows,s.id,s.sheets?.[s.sheet]?.name||"scan"));
@@ -147,11 +174,17 @@
             window.dispatchEvent(new Event("moarok:media"));
           }catch(e){slipNote=" 승인전표 이미지는 저장하지 못했습니다("+(e.name==="QuotaExceededError"?"브라우저 저장 공간 부족":"오류")+"). 사진·영수증 자료 연결에서 PDF를 다시 올릴 수 있습니다.";}
         }
-        s.saving=false;close();await refresh();notify("새 거래 "+result.added+"건을 등록했습니다. 기존 거래 "+result.existing+"건은 유지했습니다."+(result.deleted?" 삭제 항목 "+result.deleted+"건은 제외했습니다.":"")+slipNote);
+        // 가맹점 이름으로 증빙 대상을 먼저 추정해 둔다 — 몇 건을 사람이 골라야 하는지 바로 알린다.
+        const guess=rows.map(r=>MoarokEvidence.classify(r).required),target=guess.filter(x=>x===true).length,unsure=guess.filter(x=>x===null).length;
+        s.saving=false;close();await refresh();
+        notify("새 거래 "+result.added+"건을 등록했습니다. 기존 거래 "+result.existing+"건은 유지했습니다."+(result.deleted?" 삭제 항목 "+result.deleted+"건은 제외했습니다.":"")
+          +" 증빙 대상 추정 "+target+"건"+(unsure?" · 분류 필요 "+unsure+"건":"")+"."+slipNote);
       }catch(e){status("저장하지 못했습니다. 브라우저 저장 공간을 확인해 주세요.");s.saving=false;grid(s);}
       finally{$("closeImport").disabled=false;}
     };
     $("closeImport").onclick=close;$("importDialog").oncancel=e=>{e.preventDefault();close();};
+    // 잠그면 확인 중이던 내역도 화면에서 내린다(저장 중이면 끝난 뒤 닫힌다).
+    window.addEventListener("moarok:locked",()=>{if(active&&!active.saving)close();});
     return open;
   };
 })();

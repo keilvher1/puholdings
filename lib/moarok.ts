@@ -93,7 +93,8 @@ export async function sessionCookie(sql: Sql) {
   }
 }
 
-// 네 자리 비밀번호는 추측에 약하다 — 접속지별 15분에 8번, 전체 1시간에 300번 틀리면 잠시 막는다.
+// 함께 쓰는 비밀번호 하나로 여는 공간이라 추측 시도를 막는다 — 접속지별 15분에 8번, 전체 1시간에 300번 틀리면 잠시 막는다.
+// 비밀번호는 scripts/moarok-set-password.mjs로 8자 이상(숫자만은 불가)으로 정한다.
 export async function loginBlocked(sql: Sql, client: string): Promise<string | null> {
   const [row] = await sql`
     SELECT COUNT(*) FILTER (WHERE client = ${client} AND at > now() - interval '15 minutes') AS mine,

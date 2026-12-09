@@ -254,6 +254,8 @@
   // ---- AI 문자 인식: 사이트 서버(/api/moarok/ocr)가 Claude로 읽는다. 연결·한도 문제면 위의 기기 안 인식으로 이어 간다. ----
   const AI_URL=new URL("/api/moarok/ocr",location.origin).href,AI_LIMIT=3.6e6,AI_WHOLE_PDF_PAGES=20,LOCAL_OCR_PAGES=20;
   class AiUnavailable extends Error{}
+  // 화면에 남길 사유: AI 서버가 준 한국어 사유만 쓰고, 그 밖의 오류(이미지 변환 등)는 우리 말로 바꾼다.
+  const why=e=>e instanceof AiUnavailable?e.message:"AI에 보낼 이미지를 만들지 못했습니다.";
   async function aiRequest(mode,blobs,{hint="",signal}={}){
     const form=new FormData();form.append("mode",mode);if(hint)form.append("hint",hint);
     blobs.forEach((b,i)=>form.append("file",b,b.type==="application/pdf"?"document.pdf":"page-"+(i+1)+".jpg"));
@@ -297,10 +299,10 @@
     }catch(e){
       if(e.name==="AbortError")throw e;
       // 기기 안 인식은 한 쪽에 수십 초 — 쪽이 많으면 몇 시간이 걸리므로 하지 않는다.
-      if(pages.length>LOCAL_OCR_PAGES)return {rows:[],text:"",source:"none",note:e.message+" 쪽이 "+pages.length+"쪽이라 이 기기에서 읽기는 건너뛰었습니다"};
+      if(pages.length>LOCAL_OCR_PAGES)return {rows:[],text:"",source:"none",note:why(e)+" 쪽이 "+pages.length+"쪽이라 이 기기에서 읽기는 건너뛰었습니다"};
       progress((e instanceof AiUnavailable?e.message+" ":"")+"이 기기에서 글자를 읽습니다. 시간이 조금 걸립니다.");
       const text=await recognize(pages,progress,signal);
-      return {rows:CardLedger.scanRows(text),text,source:"local",note:e.message};
+      return {rows:CardLedger.scanRows(text),text,source:"local",note:why(e)};
     }
   }
   async function readReceipt(item,progress,signal){
@@ -313,7 +315,7 @@
         amount:amount===null?[v.amount].filter(Boolean):[amount],approval:[v.approval].filter(Boolean)}};
     }catch(e){
       if(e.name==="AbortError")throw e;
-      progress("이 기기에서 영수증을 읽는 중");
+      progress("이 기기에서 영수증을 읽는 중",{fallback:true,reason:why(e)});
       return {source:"local",values:CardLedger.receiptValues(await recognize(pages,progress,signal))};
     }
   }

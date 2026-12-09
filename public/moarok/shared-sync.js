@@ -43,7 +43,7 @@
     let res;
     try{res=await fetch(url,{credentials:"same-origin",cache:"no-store",...init});}
     catch{throw new SyncError("공유 공간에 연결하지 못했습니다.",0);}
-    if(res.status===401){lock();throw new SyncError("비밀번호가 필요합니다.",401);}
+    if(res.status===401){lock("접속이 끝났거나 비밀번호가 바뀌었습니다. 비밀번호를 다시 입력해 주세요.");throw new SyncError("비밀번호가 필요합니다.",401);}
     return res;
   }
   async function sha256(blob){
@@ -194,72 +194,159 @@
     clearTimeout(timer);
     if(!unlocked||!db)return;
     try{await push();await pull();offline=false;lastError="";}
-    catch(e){if(e.status!==401){offline=e.status===0;lastError=e.message;console.warn("[moarok] 동기화",e);}}
+    catch(e){if(e.status!==401){offline=e.status===0;lastError=/[가-힣]/.test(e?.message||"")?e.message:"공유 공간과 주고받지 못했습니다";console.warn("[moarok] 동기화",e);}}
     report();
     if(unlocked)timer=setTimeout(cycle,document.visibilityState==="visible"?15000:60000);
   }
-  function touched(list){
+  const channel=typeof BroadcastChannel==="function"?new BroadcastChannel("moarok"):null;
+  function touched(list,{broadcast=true}={}){
+    const entries=[];
     for(const c of list||[]){
       if(!STORES.includes(c.store)||c.id==null)continue;
-      const entry={store:c.store,id:c.id};outbox.set(keyOf(entry),entry);
+      const entry={store:c.store,id:c.id};outbox.set(keyOf(entry),entry);entries.push(entry);
     }
     saveOutbox();report();
+    // 같은 브라우저의 다른 모아록 탭에도 알린다 — 그 탭의 화면이 바뀐 자료를 다시 그리고, 올릴 목록을 함께 지킨다.
+    if(broadcast&&entries.length)try{channel?.postMessage({touched:entries});}catch{}
     clearTimeout(timer);timer=setTimeout(cycle,1200);
+  }
+  if(channel)channel.onmessage=e=>{
+    const list=e.data?.touched;if(!Array.isArray(list))return;
+    touched(list,{broadcast:false});
+    window.dispatchEvent(new CustomEvent("moarok:elsewhere",{detail:{changes:list}}));
+  };
+  // 특정 기록이 공유 공간에 올라갈 때까지 기다린다(저장 알림을 "올렸습니다"로 바꾸는 데 쓴다).
+  function whenShared(store,id){
+    const key=keyOf({store,id});
+    if(!outbox.has(key))return Promise.resolve(true);
+    return new Promise(resolve=>{const check=()=>{if(!outbox.has(key)){listeners.delete(check);resolve(true);}};listeners.add(check);});
   }
 
   // ---------- 상태 표시 ----------
   function report(){
     const text=!unlocked?"잠김":offline?"연결 안 됨 · 다시 연결되면 올립니다":outbox.size?"올리는 중 · "+outbox.size.toLocaleString("ko-KR")+"건 남음":pulling?"받는 중…":lastError?"확인 필요 · "+lastError:"모두 저장됨";
-    const node=$("syncStatus");if(node)node.textContent=text;
-    for(const fn of listeners)fn(text);
+    const state=!unlocked?"locked":offline?"offline":outbox.size?"pending":pulling?"pulling":lastError?"error":"ok";
+    const node=$("syncStatus");if(node){if(node.textContent!==text)node.textContent=text;node.dataset.state=state;}
+    for(const fn of [...listeners])fn(text);
   }
 
+  // ---------- 이름(이 브라우저) ----------
+  const NAME_KEY="moarok.member";
+  const member=()=>{try{return (localStorage.getItem(NAME_KEY)||"").trim();}catch{return "";}};
+  function showMember(){const node=$("memberName");if(node)node.textContent=member()?member()+" 님으로 기록":"이름 미정";}
+
   // ---------- 잠금 화면 ----------
-  function showLock(message){
-    document.documentElement.classList.add("locked");$("lockScreen").hidden=false;$("lockError").textContent=message||"";
-    setTimeout(()=>$("lockPassword")?.focus(),0);
+  // 잠그면 화면(.shell)을 통째로 숨기고 inert로 막는다. 인쇄 영역·알림도 비운다(app.js가 moarok:locked를 받아 목록을 지운다).
+  const STEP={
+    password:{title:"팀 비밀번호를 입력하세요",lead:"회의록·카드 사용내역·영수증을 팀이 함께 보는 공유 공간입니다. 한 번 들어오면 이 브라우저에서 30일 동안 열려 있습니다.",submit:"들어가기"},
+    name:{title:"이름을 알려 주세요",lead:"여러 사람이 함께 쓰는 공간이라 누가 고치고 대조했는지 남깁니다. 처음 한 번만 묻습니다.",submit:"시작하기"},
+    rename:{title:"기록할 이름 바꾸기",lead:"앞으로 고치거나 대조를 마치는 기록에 이 이름이 남습니다. 이미 남은 기록은 바뀌지 않습니다.",submit:"바꾸기"},
+  };
+  let step="password";
+  function setError(message){
+    $("lockError").textContent=message||"";
+    const input=$(step==="password"?"lockPassword":"memberInput");
+    if(message)input.setAttribute("aria-invalid","true");else input.removeAttribute("aria-invalid");
   }
-  function hideLock(){document.documentElement.classList.remove("locked");$("lockScreen").hidden=true;}
-  function lock(message){
+  function setStep(next,lead){
+    step=next;const s=STEP[next];
+    $("lockTitle").textContent=s.title;$("lockLead").textContent=lead||s.lead;$("lockSubmit").textContent=s.submit;
+    $("passwordStep").hidden=next!=="password";$("nameStep").hidden=next==="password";$("lockCancel").hidden=next!=="rename";
+    if(next!=="password")$("memberInput").value=member();
+    setError("");
+  }
+  function showLock(next,{lead="",error=""}={}){
+    const html=document.documentElement;
+    const shell=document.querySelector(".shell");if(shell)shell.inert=true;
+    html.classList.add(next==="rename"?"renaming":"locked");
+    $("printArea")?.replaceChildren();
+    setStep(next,lead);setError(error);$("lockScreen").hidden=false;
+    setTimeout(()=>$(next==="password"?"lockPassword":"memberInput")?.focus(),0);
+  }
+  function hideLock(){
+    const html=document.documentElement;html.classList.remove("locked","renaming");
+    const shell=document.querySelector(".shell");if(shell)shell.inert=false;
+    $("lockScreen").hidden=true;$("lockPassword").value="";$("lockPassword").type="password";$("lockReveal").setAttribute("aria-pressed","false");$("lockReveal").textContent="보기";
+  }
+  function lock(lead){
     const was=unlocked;unlocked=false;clearTimeout(timer);report();
-    showLock(message||(was?"다시 들어가려면 비밀번호를 입력해 주세요.":""));
+    showLock("password",{lead:lead||(was?"접속이 끝났습니다. 다시 들어가려면 비밀번호를 입력해 주세요.":"")});
+    if(was)window.dispatchEvent(new Event("moarok:locked"));
   }
-  function unlock(){unlocked=true;hideLock();report();if(db)void migrate().then(cycle);}
+  let opened=false;
+  function unlock(){
+    unlocked=true;hideLock();report();showMember();
+    if(db)void migrate().then(cycle);
+    window.dispatchEvent(new CustomEvent("moarok:unlocked",{detail:{first:!opened}}));opened=true;
+  }
+  const enter=()=>member()?unlock():showLock("name");
   async function checkSession(){
     try{const r=await fetch("/api/moarok/auth",{credentials:"same-origin",cache:"no-store"});return (await r.json()).ok===true;}
     catch{return null;}
   }
+  $("lockReveal").addEventListener("click",()=>{
+    const input=$("lockPassword"),show=input.type==="password";
+    input.type=show?"text":"password";$("lockReveal").setAttribute("aria-pressed",String(show));$("lockReveal").textContent=show?"숨기기":"보기";input.focus();
+  });
+  $("lockCancel").addEventListener("click",()=>hideLock());
   $("lockForm").addEventListener("submit",async e=>{
     e.preventDefault();
+    if(step!=="password"){
+      const name=$("memberInput").value.replace(/\s+/g," ").trim();
+      if(!name){setError("이름을 입력해 주세요.");$("memberInput").focus();return;}
+      try{localStorage.setItem(NAME_KEY,name);}catch{}
+      if(step==="rename"){hideLock();showMember();$("changeName")?.focus();window.dispatchEvent(new Event("moarok:member"));return;}
+      return unlock();
+    }
     const input=$("lockPassword"),button=$("lockSubmit");
-    if(!input.value.trim()){$("lockError").textContent="비밀번호를 입력해 주세요.";input.focus();return;}
-    button.disabled=true;$("lockError").textContent="";
+    if(!input.value){setError("비밀번호를 입력해 주세요.");input.focus();return;}
+    button.disabled=true;setError("");
     try{
       const r=await fetch("/api/moarok/auth",{method:"POST",credentials:"same-origin",headers:{"content-type":"application/json"},body:JSON.stringify({password:input.value})});
       const body=await r.json().catch(()=>({}));
-      if(!r.ok){$("lockError").textContent=body.error||"들어가지 못했습니다.";input.select();return;}
-      input.value="";unlock();
-    }catch{$("lockError").textContent="서버에 연결할 수 없습니다. 인터넷 연결을 확인해 주세요.";}
+      if(!r.ok){setError(body.error||"들어가지 못했습니다.");input.select();return;}
+      input.value="";enter();
+    }catch{setError("서버에 연결할 수 없습니다. 인터넷 연결을 확인해 주세요.");}
     finally{button.disabled=false;}
   });
-  $("lockNow")?.addEventListener("click",async()=>{
+  $("changeName")?.addEventListener("click",()=>showLock("rename"));
+  document.addEventListener("keydown",e=>{if(e.key==="Escape"&&step==="rename"&&!$("lockScreen").hidden){e.preventDefault();hideLock();$("changeName")?.focus();}});
+  // 잠그기. wipe면 올리지 못한 변경을 먼저 올리고(실패하면 지우지 않는다) 이 기기의 사본(IndexedDB·동기화 기록·이름)을 지운다.
+  async function lockNow({wipe=false}={}){
+    if(wipe){
+      if(unlocked)await push();
+      if(outbox.size)throw new Error("올리지 못한 변경 "+outbox.size+"건이 있어 이 기기 자료를 지우지 않았습니다. 인터넷 연결을 확인한 뒤 다시 해 주세요.");
+    }else if(unlocked&&outbox.size){try{await Promise.race([push(),new Promise(r=>setTimeout(r,4000))]);}catch{}}
     try{await fetch("/api/moarok/auth",{method:"DELETE",credentials:"same-origin"});}catch{}
-    lock("잠갔습니다. 다시 들어가려면 비밀번호를 입력해 주세요.");
-  });
+    if(!wipe)return lock("잠갔습니다. 다시 들어가려면 비밀번호를 입력해 주세요.");
+    unlocked=false;clearTimeout(timer);
+    for(const k of [...Object.values(KEY),NAME_KEY,"moarok.author"])try{localStorage.removeItem(k);}catch{}
+    await new Promise(resolve=>{const r=indexedDB.deleteDatabase("moarok-minutes");r.onsuccess=r.onerror=r.onblocked=()=>resolve();});
+    try{sessionStorage.setItem("moarok.wiped","1");}catch{}
+    location.reload();
+  }
   document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&unlocked)void cycle();});
   window.addEventListener("online",()=>{if(unlocked)void cycle();});
   window.addEventListener("beforeunload",e=>{if(unlocked&&outbox.size){e.preventDefault();e.returnValue="";}});
+  showMember();
   void checkSession().then(ok=>{
     document.documentElement.classList.remove("checking");
-    if(ok===true)unlock();
-    else showLock(ok===null?"서버에 연결할 수 없습니다. 인터넷 연결을 확인해 주세요.":"");
+    let wiped=false;try{wiped=sessionStorage.getItem("moarok.wiped")==="1";sessionStorage.removeItem("moarok.wiped");}catch{}
+    if(ok===true)enter();
+    else showLock("password",{lead:wiped?"이 기기에 저장된 자료를 지우고 잠갔습니다.":"",error:ok===null?"서버에 연결할 수 없습니다. 인터넷 연결을 확인해 주세요.":""});
   });
 
   window.MoarokSync={
     start(options){db=options.db;if(unlocked)void migrate().then(cycle);},
     touched,
-    onStatus(fn){listeners.add(fn);fn($("syncStatus")?.textContent||"");},
+    onStatus(fn){listeners.add(fn);fn($("syncStatus")?.textContent||"");return ()=>listeners.delete(fn);},
     pending:()=>outbox.size,
+    isPending:(store,id)=>outbox.has(keyOf({store,id})),
+    whenShared,
+    isUnlocked:()=>unlocked,
+    offline:()=>offline,
+    member,
+    lockNow,
     now:()=>cycle(),
   };
 })();

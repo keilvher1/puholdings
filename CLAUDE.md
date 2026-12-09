@@ -69,14 +69,22 @@
 ### 11. 모아록 (`/moarok`, 회의록·회의비 증빙 정적 앱)
 - `public/moarok/`의 정적 HTML·JS(빌드 없음)를 `next.config.mjs` rewrites로 `/moarok`에 연다. 자원 경로는 `/moarok/…` 절대 경로.
 - **팀 비밀번호로 여는 공유 공간**이다. `/api/moarok/auth`가 비밀번호를 확인해 30일짜리 HttpOnly 쿠키(`moarok_token`, role moarok)를 준다.
-  비밀번호는 `moarok_settings.password_hash`(bcrypt)에만 둔다 — 공개 저장소라 코드·마이그레이션에 넣지 않고, 바꿀 때는 일회성 스크립트로 해시를 넣는다(기존 세션은 모두 끊긴다).
+  비밀번호는 `moarok_settings.password_hash`(bcrypt)에만 둔다 — 공개 저장소라 코드·마이그레이션에 넣지 않고, 바꿀 때는 사용자가 직접
+  `node --env-file=.env.local scripts/moarok-set-password.mjs`(8자 이상)로 해시를 넣는다(기존 세션은 모두 끊긴다). 에이전트는 비밀번호·해시를 다루지 않는다.
   접속지별 15분 8회·전체 1시간 300회 실패면 잠시 막는다. 모든 `/api/moarok/*`과 `/api/file?pathname=moarok/…`은 `hasMoarokSession()`을 확인한다.
+- 들어올 때 이름을 한 번 묻고(브라우저 `moarok.member`) 수정·대조 기록에 남긴다. `잠그기`(`#lockNow`)는 쿠키를 지우고, 고르면 이 기기 자료도 지운다.
+  지운 회의록은 휴지통(되살리기·영구 삭제), 거래는 '목록에서 빼기' 뒤 '삭제한 거래' 칩에서 되살린다.
+- 첫 화면은 PC 증빙 현황, 휴대폰 회의록 작성(해시 `#evidence`·`#library`·`#editor`는 그대로). 증빙 현황은 요약 띠(`#evidenceBand`: 요약 문장·거래별 네 칸 표지·범례),
+  상태 칩(`#chargeChips`, aria-pressed), 거래 표(표지 칸을 누르면 그 거래가 열리고 상세의 그 항목으로 이동), 오른쪽 상세(자체 스크롤)로 된다.
 - 화면은 브라우저 IndexedDB를 그대로 쓰고 `shared-sync.js`가 바뀐 기록만 `/api/moarok/sync`(moarok_records, 이력 moarok_record_history)와 주고받는다(나중에 올린 쪽이 이김).
   파일은 `/api/moarok/files`로 Vercel Blob `moarok/files/{sha256}.{ext}`(private)에 올리고 기록에는 `{$file:{pathname,size,type}}`만 남긴다.
   IndexedDB에 쓰는 새 경로는 `evidence-store`의 `transaction()`을 쓰거나 `MoarokSync.touched()`를 불러야 공유된다. 파일은 `MoarokFiles.url()/blob()`로 연다.
 - 보관함·증빙 현황에서 회의록은 화면을 옮기지 않고 목록 옆 패널(`#docPane`, 휴대폰은 시트)에서 연다. 편집기 `#editor`와 저장 버튼은 하나뿐이라
   `openPane()`/`closePane()`이 패널 안팎으로 옮긴다 — 새 화면 진입 경로도 `setView()`·`openPane()`을 거친다.
-- 색은 `public/moarok/style.css`의 `:root` 토큰(`--text-soft`·`--text-faint`·`--violet-ink`·`--violet-tint`·`--warn-ink` 등)을 쓰고 새 값을 하드코딩하지 않는다.
+- 시각 세계는 '영일만 해도'(남색 레일·얕은 물 띠·부표 표지)이고 규칙은 루트 `DESIGN.md`(모아록 전용)에 있다. 색은 `public/moarok/style.css`의 `:root` 토큰
+  (`--navy`·`--ink`·`--ink-2`·`--line`·`--tint`·`--buoy-ok/part/miss/na`·`--ok-ink`·`--miss-ink`·`--warn-ink`·`--on-fill` 등)만 쓰고 `:root` 밖에 색 값을 적지 않는다.
+  그림자를 쓰지 않고(평면 해도), 상태 표지·아이콘은 스프라이트 SVG(`#b-ok`·`#i-chev` 등)만 쓴다(유니코드 기호 금지). 글꼴은 `fonts.css`의 PUH Noto Sans KR.
+- 화면에 보이는 오류 문구는 한국어만 — 우리 쪽 문구(한글)는 그대로, 브라우저·네트워크의 영어 문구는 우리 말로 바꾼다(`said()`·`why()` 패턴).
   저장 안 한 내용이 있을 때 화면을 바꾸는 경로는 `settleUnsaved()`(취소 · 변경 사항 지우기 · 저장하고 계속)를 거친다.
 - **AI 문자 인식은 `app/api/moarok/ocr` 하나로만** Claude(`@anthropic-ai/sdk`, 기본 `claude-opus-5-5`, `MOAROK_OCR_MODEL`로 변경)를 부른다.
   카드 사용내역서(`mode=statement`)·카드 영수증(`mode=receipt`)을 JSON 스키마 구조화 출력으로 읽고, 결과는 **제안**이다(사람이 원본과 대조한 뒤 등록).

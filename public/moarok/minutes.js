@@ -26,6 +26,12 @@
     ["협력기관 협의", "협력기관과 함께 추진할 업무와 기관별 협조 사항을 논의함"],
     ["성과·후속 조치", "진행 결과를 바탕으로 보완할 점과 후속 과제를 검토함"]
   ];
+  // 예전 토픽 칩이 넣던 상투 문장만으로 된 주요내용인지. 이런 본문은 증빙으로 쓸 내용이 없다.
+  const templateLines = new Set(topics.map(t => t[1]));
+  function templateOnly(value) {
+    const lines = String(value || "").split(/\r?\n/u).map(l => l.replace(/^[•●○▪*\-\s]+/u, "").trim()).filter(Boolean);
+    return lines.length > 0 && lines.every(l => templateLines.has(l));
+  }
   function readPeople(value) {
     return names(value).map(label=>{
       const pair=label.match(/^(.+?)\s*[（(]([^()（）]+)[)）]$/u);
@@ -180,7 +186,7 @@
     }).filter(Boolean).join("\n\n");
     return result;
   }
-  const api = {sample,names,summarize,bulletSummary,topics};
+  const api = {sample,names,summarize,bulletSummary,topics,templateOnly};
   if (typeof module === "object" && module.exports) module.exports = api;
   else window.Minutes = api;
 })();
