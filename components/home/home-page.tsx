@@ -625,6 +625,17 @@ function SignatureSection() {
             <p>뉴스와 칼럼으로 읽는 대구·경북 창업 현장.</p>
             <span className="program-link">바로가기 <b>↗</b><span className="sr-only"> (새 창)</span></span>
           </a>
+          {/* 06은 도메인(pucns.co.kr, 2026-12-14 등록)만 있고 누리집·로고가 아직 없다. 로고 칸에는 이름을 글자로 두고,
+              누리집이 열리면 04·05처럼 로고와 한 줄 소개를 그 누리집에서 따 와 바꾼다. */}
+          <a className="signature-card" href="https://pucns.co.kr/" target="_blank" rel="noopener noreferrer">
+            <span className="program-no">06 / COME &amp; STARTUP</span>
+            <div className="program-art signature-logo cns-brand" aria-hidden="true">
+              <span>Come <b>&amp;</b> Startup</span>
+            </div>
+            <h3>Come &amp; Startup</h3>
+            <p>홈페이지를 준비하고 있습니다.</p>
+            <span className="program-link">바로가기 <b>↗</b><span className="sr-only"> (새 창)</span></span>
+          </a>
         </div>
       </div>
     </section>

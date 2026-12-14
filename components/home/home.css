@@ -2842,3 +2842,18 @@ html:has(#puh) {
 #puh .portfolio-grid p {
   text-wrap: balance;
 }
+/* 06 Come & Startup: 로고가 나오기 전까지 로고 칸에 이름을 글자로 둔다(home-page.tsx 주석). */
+#puh .cns-brand {
+  container-type: inline-size;
+}
+#puh .cns-brand span {
+  font-size: min(28px, 11cqi);
+  font-weight: 700;
+  letter-spacing: -1px;
+  line-height: 1.2;
+  text-align: center;
+}
+#puh .cns-brand b {
+  color: #0068b5;
+  font-weight: 400;
+}
