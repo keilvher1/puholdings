@@ -2805,7 +2805,7 @@ html:has(#puh) {
 #puh .official-brand img {
   aspect-ratio: auto 621 / 196;
 }
-/* 팀 3열 × 2줄(심규진·정원석·김학주 / 배중구·오재준·변정우). 배경이 있는 증명사진은 칸을 채워 얼굴 위쪽에 맞춘다. */
+/* 팀 3열(심규진·정원석·김학주 / 배중구·오재준). 배경이 있는 증명사진은 칸을 채워 얼굴 위쪽에 맞춘다. */
 #puh .centered-portrait.portrait-photo img {
   top: 0;
   left: 0;
@@ -2821,4 +2821,21 @@ html:has(#puh) {
 #puh .person-card .bio a {
   text-decoration: underline;
   text-underline-offset: 3px;
+}
+/* 대경권 IR 챔피언십 로고는 그 누리집 머리글의 남색 바탕(#050d22) 그대로라, 칸도 같은 색으로 채워 이음새를 없앤다. */
+#puh .dgcic-brand {
+  background: #050d22;
+}
+#puh .dgcic-brand img {
+  width: 80%;
+}
+/* 프로그램 카드 부제목(스타트업 핏·포항 스타트업 DB 플랫폼·창업·벤처 인터넷신문): 시안 #657e8f는 카드 바탕에서 4.1:1이라 4.5:1이 넘게 한 단계 진하게. */
+#puh .signature-card h3 small {
+  color: #5d7587;
+}
+/* 긴 기업명(에스케이디에프엔에이치)이 4열 좁은 폭(1000~1200px)에서 칸을 넘지 않게 글자 사이에서 끊고, 두 줄 길이를 고르게 한다
+   (overflow-wrap:anywhere만으로는 끝 글자 한두 개만 아랫줄로 떨어진다). */
+#puh .portfolio-grid h3 {
+  word-break: break-all;
+  text-wrap: balance;
 }

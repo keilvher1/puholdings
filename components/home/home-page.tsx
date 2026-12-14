@@ -79,8 +79,8 @@ function CompanySection() {
         </div>
         <div className="stats">
           <div>
-            <strong>9<span>건</span></strong>
-            <p>자기계정 직접투자</p>
+            <strong>22<span>건</span></strong>
+            <p>직접 투자 (본계정,조합)</p>
           </div>
           <div>
             <strong>3<span>건</span></strong>
@@ -238,8 +238,8 @@ function PortfolioSection() {
       <div className="section-label">PORTFOLIO</div>
       <div>
         <h2>가능성에 투자하고,<br />성장의 여정을 함께합니다.</h2>
-        <p className="lead">자기계정 직접투자 9건 · 회수 완료 3건</p>
-        <p className="note">2026년 9월 기준 투자·회수 현황입니다.</p>
+        <p className="lead">직접 투자 (본계정,조합) 22건 · 회수 완료 3건</p>
+        <p className="note">2026년 12월 기준 투자·회수 현황입니다.</p>
         <div className="portfolio-grid">
           <article>
             <span>BIO / HEALTHCARE</span>
@@ -284,6 +284,18 @@ function PortfolioSection() {
             <h3>헤브론웍스</h3>
             <p>2026년 9월 투자 완료</p>
           </article>
+          {/* 2026-12 추가 11곳 — 분야·한 줄 소개를 받기 전이라 이름만 둔다 */}
+          <article><span>INVESTMENT</span><h3>기린컴퍼니</h3></article>
+          <article><span>INVESTMENT</span><h3>퀘스트온</h3></article>
+          <article><span>INVESTMENT</span><h3>국대교정</h3></article>
+          <article><span>INVESTMENT</span><h3>도화</h3></article>
+          <article><span>INVESTMENT</span><h3>바이즈</h3></article>
+          <article><span>INVESTMENT</span><h3>오레아</h3></article>
+          <article><span>INVESTMENT</span><h3>지엔티글로비즈</h3></article>
+          <article><span>INVESTMENT</span><h3>에스케이디에프엔에이치</h3></article>
+          <article><span>INVESTMENT</span><h3>금마니</h3></article>
+          <article><span>INVESTMENT</span><h3>예담라이프</h3></article>
+          <article><span>INVESTMENT</span><h3>와투비에듀</h3></article>
         </div>
         <div className="programs">
           <h3>기업을 성장시키는 운영 경험</h3>
@@ -434,15 +446,6 @@ function TeamSection() {
               </div>
             </details>
           </article>
-          <article className="person-card">
-            <div className="portrait portrait-photo centered-portrait">
-              <img src="/home/byun-jeongwoo.webp" alt="변정우 프로필 사진" loading="lazy" />
-            </div>
-            <div className="person-heading">
-              <h3>변정우</h3>
-              <span>매니저</span>
-            </div>
-          </article>
         </div>
         <details className="more-content">
           <summary>조직 및 벤처파트너 운영 구상<span>+</span></summary>
@@ -558,6 +561,25 @@ function SignatureSection() {
             </div>
             <h3>POST <span className="development-badge">개발중</span><small>포항 스타트업 DB 플랫폼</small></h3>
             <p>지역의 창업기업과 생태계를 연결하는 플랫폼.</p>
+            <span className="program-link">바로가기 <b>↗</b><span className="sr-only"> (새 창)</span></span>
+          </a>
+          {/* 04·05는 각 누리집 머리글의 로고를 그대로 따 왔다. 이름·한 줄은 그 누리집이 쓴 말에서 골랐다. */}
+          <a className="signature-card" href="https://dgcic.co.kr/" target="_blank" rel="noopener noreferrer">
+            <span className="program-no">04 / IR CHAMPIONSHIP</span>
+            <div className="program-art signature-logo dgcic-brand">
+              <img src="/home/dgcic-logo.webp" alt="대경권 캠퍼스 IR 챔피언십 로고" loading="lazy" />
+            </div>
+            <h3>대경권 캠퍼스 IR&nbsp;챔피언십</h3>
+            <p>대구·경북 대학 창업팀의 새로운 도약.</p>
+            <span className="program-link">바로가기 <b>↗</b><span className="sr-only"> (새 창)</span></span>
+          </a>
+          <a className="signature-card" href="https://venturedesk.co.kr/" target="_blank" rel="noopener noreferrer">
+            <span className="program-no">05 / STARTUP NEWS</span>
+            <div className="program-art signature-logo">
+              <img src="/home/venturedesk-logo.webp" alt="벤처데스크 로고" loading="lazy" />
+            </div>
+            <h3>벤처데스크 <small>창업·벤처 인터넷신문</small></h3>
+            <p>뉴스와 칼럼으로 읽는 대구·경북 창업 현장.</p>
             <span className="program-link">바로가기 <b>↗</b><span className="sr-only"> (새 창)</span></span>
           </a>
         </div>
