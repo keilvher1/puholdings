@@ -1,6 +1,6 @@
 /* ============================================================
    공개 홈(/) — 리뉴얼 시안(pu-holdings-renewal.puholdings.chatgpt.site)의
-   style.css · renewal.css를 바탕으로 머리글과 첫 화면을 개편했다. 모든 선택자는 #puh 범위다.
+   style.css · renewal.css를 그대로 옮기고 모든 선택자를 #puh 아래로 가뒀다.
    - 원본의 :root·body 규칙은 #puh에, html 규칙은 html:has(#puh)에 건다.
    - 이미지는 public/home/, 글꼴 'Noto Sans KR'은 같은 파일을 쓰는 "PUH Noto Sans KR"(./home-fonts.css)로 바꿨다.
    - 늘 뒤 규칙에 덮여 화면에 나오지 않던 배경 이미지 선언 5개는 뺐다.
@@ -29,8 +29,6 @@ body:has(#puh) {
 
 /* ---- style.css ---- */
 #puh {
-  --header-height: 96px;
-  --sky: #38b5e0;
   --navy: #09162b;
   --blue: #0068b9;
   --cyan: #69d9ec;
@@ -42,6 +40,7 @@ body:has(#puh) {
 }
 html:has(#puh) {
   scroll-behavior: smooth;
+  scroll-padding-top: 84px;
 }
 #puh {
   margin: 0;
@@ -57,17 +56,12 @@ html:has(#puh) {
 #puh button {
   font: inherit;
 }
-/* 고정 머리글의 여백은 본문에만 둔다. 무대 안의 버튼을 탭으로 이동해도 진행 위치가 바뀌지 않는다. */
-#puh main > section:not(.hero),
-#puh main > section:not(.hero) :is(a, summary),
-#puh footer a {
-  scroll-margin-top: var(--header-height);
-}
 #puh header {
-  position: fixed;
-  inset: 0 0 auto;
-  height: var(--header-height);
+  height: 88px;
+  position: absolute;
+  top: 0;
   z-index: 10;
+  width: 100%;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -75,664 +69,6 @@ html:has(#puh) {
   color: white;
   border-bottom: 1px solid #ffffff30;
 }
-#puh header::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  background: var(--navy);
-  opacity: 0;
-  transition: opacity 220ms ease-out;
-}
-#puh header[data-solid="true"]::before {
-  opacity: 1;
-}
-/* 빠르게 건너뛰어 전환이 끝나기 전에 글자가 닿아도 메뉴 뒤로 비치지 않게 한다. */
-#puh header[data-covered="true"] {
-  background: var(--navy);
-}
-/* 쌓인 장면의 첫 화면에서도 흰 글자가 읽히도록 한다. */
-#puh:has(.hero:not([data-mode="scroll"])) header[data-solid="false"]::after {
-  content: "";
-  position: absolute;
-  inset: 0 0 -24px;
-  z-index: -2;
-  background: linear-gradient(#041a2ce6, #041a2ca8 70%, transparent);
-  pointer-events: none;
-}
-#puh header nav {
-  display: flex;
-  align-items: center;
-  gap: 30px;
-  font-size: 15px;
-  font-weight: 500;
-}
-#puh header nav a {
-  position: relative;
-  padding: 15px 0;
-  white-space: nowrap;
-}
-#puh header nav a::after {
-  content: "";
-  position: absolute;
-  inset: auto 0 6px;
-  height: 2px;
-  background: var(--sky);
-  opacity: 0;
-  transition: opacity 160ms ease-out;
-}
-#puh header nav a:is([aria-current], :hover, :focus-visible)::after {
-  opacity: 1;
-}
-#puh .menu {
-  display: none;
-  background: none;
-  padding: 0;
-  border: 0;
-  color: inherit;
-  cursor: pointer;
-  min-height: 44px;
-  font-size: 14px;
-}
-
-/* 기본과 동작 줄이기 모드에서는 각 장면이 제 높이를 갖는다. */
-#puh .hero {
-  --rail-height: clamp(84px, 12vh, 116px);
-  position: relative;
-  isolation: isolate;
-  background: var(--navy);
-  color: white;
-}
-#puh .hero ::selection {
-  background: var(--sky);
-  color: var(--navy);
-}
-#puh .hero-scene {
-  position: relative;
-  min-height: 100vh;
-  min-height: 100svh;
-  display: grid;
-  align-content: center;
-  padding: calc(var(--header-height) + 32px) 5% calc(var(--rail-height) + 32px);
-}
-#puh .hero-art {
-  position: absolute;
-  inset: 0;
-  overflow: hidden;
-  background: var(--navy);
-  pointer-events: none;
-}
-#puh .hero-art > img {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-#puh .hero-scene:first-child .hero-art > img {
-  object-position: 85% center;
-}
-#puh .hero-art::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background:
-    linear-gradient(180deg, #041a2ce6, #041a2cb3 var(--header-height), transparent 32%, transparent 66%,
-      #041a2ccc calc(100% - var(--rail-height) * .85), #041a2cee),
-    linear-gradient(90deg, #041a2ce6 0%, #041a2cb8 42%, #041a2c26 78%, transparent);
-}
-#puh .hero-scene:first-child .hero-art::after {
-  background:
-    linear-gradient(180deg, #041a2cbd, #041a2ca8 var(--header-height), transparent 35%, transparent 65%,
-      #041a2ccc calc(100% - var(--rail-height) * .85), #041a2cde),
-    linear-gradient(90deg, #041a2c80, transparent 74%);
-}
-#puh .hero-copy {
-  position: relative;
-  z-index: 1;
-  width: fit-content;
-  max-width: 100%;
-}
-#puh .hero-word {
-  overflow: hidden;
-  white-space: nowrap;
-  margin-left: -.045em;
-  font-size: clamp(3.5rem, min(9.4vw, 16vh), 8.5rem);
-  line-height: 1.08;
-  letter-spacing: -.04em;
-  font-weight: 800;
-  user-select: none;
-}
-#puh .hero-word span {
-  display: block;
-}
-#puh .hero-word span::after {
-  content: "";
-  display: inline-block;
-  width: .135em;
-  height: .135em;
-  margin-left: .07em;
-  background: var(--sky);
-}
-#puh .hero-caption {
-  margin-top: clamp(16px, 3vh, 32px);
-  max-width: 14em;
-  font-size: clamp(1.5rem, min(3.1vw, 5.5vh), 3.1rem);
-  font-weight: 600;
-  line-height: 1.4;
-  letter-spacing: -.035em;
-  text-wrap: balance;
-  overflow-wrap: anywhere;
-}
-#puh .hero-scene:first-child .hero-caption {
-  max-width: none;
-}
-#puh .hero-caption h1,
-#puh .hero-caption p {
-  margin: 0;
-  font: inherit;
-}
-#puh .hero-caption h1 + p {
-  margin-top: clamp(16px, 2.5vh, 28px);
-  font-size: clamp(1rem, 1.22vw, 1.25rem);
-  font-weight: 400;
-  letter-spacing: -.015em;
-  line-height: 1.75;
-  color: #f3f7fa;
-}
-
-/* 보육 장면은 사진의 본래 크기를 고려해 화면 오른편에서만 펼친다. */
-#puh .hero-scene:nth-child(3) .hero-art::after {
-  background: linear-gradient(180deg, #041a2c99, transparent 26%, transparent 75%, #041a2cb3);
-}
-#puh .hero-campuses {
-  --depth: 0;
-  position: absolute;
-  width: min(41vw, 73vh, 770px);
-  aspect-ratio: 1.25;
-  top: 50%;
-  right: 5%;
-  transform: translateY(-50%);
-}
-#puh .hero-campuses img {
-  display: block;
-  position: absolute;
-  height: auto;
-  border: clamp(2px, .28vw, 5px) solid white;
-  box-shadow: 0 16px 36px #041a2c80;
-  transform: translateY(calc(var(--depth) * var(--drift)))
-    rotate(calc(var(--angle) + var(--depth) * var(--turn)))
-    scale(calc(1 + var(--depth) * var(--zoom)));
-}
-#puh .hero-campuses img:nth-child(1) {
-  --angle: -3deg;
-  --turn: 8deg;
-  --drift: -35%;
-  --zoom: .23;
-  width: 55%;
-  left: 22%;
-  top: 29%;
-  z-index: 1;
-}
-#puh .hero-campuses img:nth-child(2) {
-  --angle: -9deg;
-  --turn: 4deg;
-  --drift: -16%;
-  --zoom: .08;
-  width: 44%;
-  left: 2%;
-  top: 4%;
-}
-#puh .hero-campuses img:nth-child(3) {
-  --angle: 7deg;
-  --turn: -5deg;
-  --drift: -26%;
-  --zoom: .12;
-  width: 51%;
-  right: 0;
-  top: 12%;
-}
-#puh .hero-campuses img:nth-child(4) {
-  --angle: 6deg;
-  --turn: -7deg;
-  --drift: -22%;
-  --zoom: .17;
-  width: 39%;
-  bottom: 2%;
-  left: 4%;
-}
-#puh .hero-campuses img:nth-child(5) {
-  --angle: -6deg;
-  --turn: 6deg;
-  --drift: -12%;
-  --zoom: .1;
-  width: 43%;
-  right: 1%;
-  bottom: 5%;
-}
-
-/* 한 무대 위에서 이전 사진은 뒤로 물러나고 다음 사진이 오른쪽에서 열린다. */
-#puh .hero[data-mode="scroll"] {
-  height: 400vh;
-  height: 400svh;
-}
-#puh .hero[data-mode="scroll"] .hero-stage {
-  position: sticky;
-  top: 0;
-  height: 100vh;
-  height: 100svh;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  align-content: center;
-  padding: var(--header-height) 5% var(--rail-height);
-  overflow: clip;
-}
-#puh .hero[data-mode="scroll"] .hero-scene {
-  position: static;
-  grid-area: 1 / 1;
-  display: block;
-  /* 가장 긴 문구가 정한 공통 행의 윗선에 네 단어의 마스크를 맞춘다. */
-  align-content: start;
-  padding: 0;
-  min-height: 0;
-  --closed: calc(1 - var(--enter));
-  --rise: clamp(0, (var(--enter) - .22) * 2, 1);
-  --lift: clamp(0, (var(--leave) - .22) * 2, 1);
-}
-#puh .hero[data-mode="scroll"] .hero-scene[data-active="false"] .hero-copy {
-  pointer-events: none;
-  user-select: none;
-}
-#puh .hero-scene:nth-child(1) {
-  --enter: 1;
-  --leave: var(--scene-1, 0);
-}
-#puh .hero-scene:nth-child(2) {
-  --enter: var(--scene-1, 0);
-  --leave: var(--scene-2, 0);
-}
-#puh .hero-scene:nth-child(3) {
-  --enter: var(--scene-2, 0);
-  --leave: var(--scene-3, 0);
-}
-#puh .hero-scene:nth-child(4) {
-  --enter: var(--scene-3, 0);
-  --leave: 0;
-}
-#puh .hero[data-mode="scroll"] .hero-art {
-  opacity: clamp(0, var(--enter) * 8, 1);
-  clip-path: inset(calc(34% * var(--closed)) calc(7% * var(--closed))
-    calc(34% * var(--closed)) calc(65% * var(--closed)) round calc(28px * var(--closed)));
-}
-#puh .hero[data-mode="scroll"] .hero-art > img {
-  transform: scale(calc(1 + var(--leave) * .07));
-  opacity: calc(1 - var(--leave) * .5);
-}
-#puh .hero[data-mode="scroll"] .hero-campuses {
-  --depth: clamp(-1, (var(--progress) * 3 - 2) * 1.6, 1);
-  opacity: calc(1 - var(--leave) * .5);
-}
-#puh .hero[data-mode="scroll"] .hero-word span {
-  transform: translateY(calc((1 - var(--rise) - var(--lift)) * 102%));
-}
-#puh .hero[data-mode="scroll"] .hero-caption {
-  --in: clamp(0, (var(--enter) - .4) * 4, 1);
-  --out: clamp(0, (var(--leave) - .15) * 4, 1);
-  transform: translateY(calc((1 - var(--in) - var(--out)) * 18px));
-  opacity: calc(var(--in) - var(--out));
-}
-
-/* 아래 띠. 장면이 쌓일 때도 진행 단계와 이동 버튼을 한곳에 둔다. */
-#puh .hero-bottom {
-  position: sticky;
-  bottom: 0;
-  z-index: 2;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 20px;
-  height: var(--rail-height);
-  margin-top: calc(-1 * var(--rail-height));
-  padding: 0 5%;
-  background: var(--navy);
-}
-#puh .hero[data-mode="scroll"] .hero-bottom {
-  position: absolute;
-  inset-inline: 0;
-  margin: 0;
-  background: transparent;
-}
-#puh .hero[data-mode="still"] .hero-bottom {
-  position: relative;
-}
-#puh .hero-scene .hero-action {
-  position: absolute;
-  bottom: 0;
-  right: 5%;
-  height: var(--rail-height);
-  display: flex;
-  align-items: center;
-}
-#puh .hero-bottom::before,
-#puh .hero-bottom::after {
-  content: "";
-  position: absolute;
-  top: 0;
-  left: 5%;
-  right: 5%;
-  height: 2px;
-  background: #ffffff4d;
-}
-#puh .hero-bottom::after {
-  background: var(--sky);
-  transform-origin: left;
-  transform: scaleX(var(--progress, 0));
-}
-#puh .hero-identity {
-  font-size: 14px;
-  font-weight: 500;
-}
-#puh .hero-identity span {
-  display: block;
-  margin-top: 6px;
-  color: #c5d3de;
-  font-size: 10px;
-  line-height: 1.5;
-  letter-spacing: .11em;
-}
-#puh .hero-steps {
-  display: flex;
-  gap: clamp(20px, 3vw, 60px);
-  font-variant-numeric: tabular-nums;
-}
-#puh .hero button,
-#puh .hero-action a {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  min-height: 44px;
-  padding: 0;
-  border: 0;
-  cursor: pointer;
-  background: transparent;
-  color: inherit;
-  font-size: 16px;
-  font-weight: 600;
-  white-space: nowrap;
-}
-#puh .hero-steps button {
-  position: relative;
-  min-width: 44px;
-  color: #c5d3de;
-}
-#puh .hero-steps span {
-  font-size: .8em;
-  font-weight: 500;
-}
-#puh .hero-steps button[aria-current] {
-  color: white;
-}
-#puh .hero-steps button[aria-current] span,
-#puh .hero :is(button, a):hover {
-  color: var(--cyan);
-}
-#puh .hero-steps button::after {
-  content: "";
-  position: absolute;
-  inset: auto 0 0;
-  height: 2px;
-  background: var(--sky);
-  opacity: 0;
-  transition: opacity 160ms ease-out;
-}
-#puh .hero-steps button[aria-current]::after {
-  opacity: 1;
-}
-#puh .hero-action span {
-  font-size: 1.35em;
-  line-height: 1;
-}
-
-@media (max-width: 1050px) {
-  #puh header nav {
-    gap: 18px;
-    font-size: 13px;
-  }
-  #puh .hero-identity span {
-    max-width: 19em;
-    letter-spacing: .08em;
-  }
-  #puh .hero-steps {
-    gap: 18px;
-  }
-  #puh .hero :is(button, a) {
-    font-size: 14px;
-    gap: 6px;
-  }
-}
-@media (min-width: 761px) and (max-width: 840px) {
-  #puh header nav {
-    gap: 12px;
-  }
-  #puh header .brand.official-brand {
-    width: 210px;
-    height: 56px;
-  }
-}
-/* 짧은 가로 화면도 장면은 쌓되, 사진과 문구는 옆으로 나란히 둔다. */
-@media (max-width: 539px), (max-width: 760px) and (min-height: 581px), (max-aspect-ratio: 4/5) {
-  #puh .hero-scene {
-    padding-inline: 6%;
-  }
-  #puh .hero-art::after,
-  #puh .hero-scene:first-child .hero-art::after {
-    background: linear-gradient(180deg, #041a2ca8, #041a2c8c 24%, #041a2cbf 47%, #041a2ccc 76%, #041a2cef);
-  }
-  #puh .hero-scene:not(:nth-child(3)) {
-    align-content: end;
-    padding-bottom: calc(var(--rail-height) + max(44px, 8vh));
-  }
-  #puh .hero-word {
-    font-size: min(16vw, 7rem);
-  }
-  #puh .hero-caption {
-    font-size: clamp(1.35rem, 6.8vw, 2.6rem);
-  }
-  #puh .hero-caption h1 + p {
-    font-size: clamp(.9375rem, 2.75vw, 1.125rem);
-  }
-  #puh .hero-scene:nth-child(3) .hero-art {
-    position: relative;
-    overflow: visible;
-    margin-bottom: clamp(32px, 6vh, 64px);
-  }
-  #puh .hero-scene:nth-child(3) .hero-art::after {
-    content: none;
-  }
-  #puh .hero-campuses {
-    position: relative;
-    inset: auto;
-    width: min(88%, 47vh, 520px);
-    margin: auto;
-    transform: none;
-  }
-}
-@media (max-width: 760px) {
-  #puh {
-    --header-height: 76px;
-  }
-  #puh header {
-    padding: 0 6%;
-  }
-  #puh .menu {
-    display: block;
-  }
-  #puh header nav {
-    display: none;
-    align-items: start;
-    position: absolute;
-    inset: 100% 0 auto;
-    max-height: calc(100vh - var(--header-height));
-    max-height: calc(100svh - var(--header-height));
-    overflow: auto;
-    flex-direction: column;
-    gap: 0;
-    font-size: 15px;
-    padding: 16px 6%;
-    background: var(--navy);
-  }
-  #puh header nav.open {
-    display: flex;
-  }
-  #puh .hero {
-    --rail-height: calc(126px + env(safe-area-inset-bottom, 0px));
-  }
-  #puh .hero-bottom {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    grid-template-rows: auto auto;
-    align-content: center;
-    gap: 6px 12px;
-    padding: 0 6% env(safe-area-inset-bottom, 0px);
-  }
-  #puh .hero-scene .hero-action {
-    right: 6%;
-  }
-  #puh .hero-bottom::before,
-  #puh .hero-bottom::after {
-    inset-inline: 6%;
-  }
-  #puh .hero-identity {
-    font-size: clamp(11px, 3.2vw, 14px);
-  }
-  #puh .hero-identity span {
-    font-size: 10px;
-    margin-top: 3px;
-  }
-  #puh .hero-steps {
-    grid-area: 1 / 1 / 2 / -1;
-    justify-content: space-between;
-    gap: 0;
-  }
-}
-@media (min-width: 540px) and (max-height: 580px) {
-  #puh {
-    --header-height: 64px;
-  }
-  #puh .hero {
-    --rail-height: calc(66px + env(safe-area-inset-bottom, 0px));
-  }
-  #puh header .brand.official-brand {
-    width: 210px;
-    height: 56px;
-  }
-  #puh .hero-scene {
-    padding-block: calc(var(--header-height) + 10px) calc(var(--rail-height) + 10px);
-  }
-  #puh .hero-word {
-    font-size: min(9vw, 14vh);
-  }
-  #puh .hero-caption {
-    margin-top: 10px;
-    font-size: max(18px, min(3vw, 6vh));
-  }
-  #puh .hero-caption h1 + p {
-    margin-top: 10px;
-    font-size: 15px;
-    line-height: 1.5;
-  }
-}
-@media (min-width: 540px) and (max-width: 760px) and (max-height: 580px) {
-  #puh .hero-bottom {
-    display: flex;
-    gap: 12px;
-  }
-  #puh .hero-identity {
-    font-size: 11px;
-  }
-  #puh .hero-steps {
-    gap: 6px;
-  }
-  #puh .hero :is(button, a) {
-    font-size: 13px;
-    gap: 4px;
-  }
-}
-@media (max-width: 539px) and (max-height: 480px) {
-  #puh {
-    --header-height: 60px;
-  }
-  #puh .hero {
-    --rail-height: calc(110px + env(safe-area-inset-bottom, 0px));
-  }
-  #puh .hero-scene {
-    padding-top: calc(var(--header-height) + 12px);
-  }
-  #puh .hero-scene:not(:nth-child(3)) {
-    padding-bottom: calc(var(--rail-height) + 12px);
-  }
-  #puh .hero-word {
-    font-size: min(14vw, 12vh);
-  }
-  #puh .hero-caption {
-    margin-top: 10px;
-    font-size: 20px;
-  }
-  #puh .hero-caption h1 + p {
-    margin-top: 10px;
-    line-height: 1.5;
-  }
-}
-/* 낮은 무대에서는 단어 아래 제목과 설명을 나란히 놓아 아래 띠와 간격을 확보한다. */
-@media (min-width: 761px) and (max-height: 390px) {
-  #puh .hero[data-mode="scroll"] .hero-scene:first-child .hero-caption {
-    display: flex;
-    gap: 4vw;
-  }
-  #puh .hero[data-mode="scroll"] .hero-caption h1 + p {
-    margin-top: 0;
-  }
-}
-@media (min-width: 761px) and (max-height: 310px) {
-  #puh {
-    --header-height: 52px;
-  }
-  #puh header .brand.official-brand {
-    width: 165px;
-    height: 44px;
-  }
-  #puh header nav a {
-    padding-block: 10px;
-  }
-  #puh .hero {
-    --rail-height: 52px;
-  }
-  #puh .hero-scene:first-child .hero-art::after {
-    background: linear-gradient(180deg, #041a2ce6, #041a2cb3 50%, #041a2ce6);
-  }
-  #puh .hero:not([data-mode="scroll"]) .hero-scene:first-child .hero-copy {
-    display: flex;
-    align-items: center;
-    gap: 4vw;
-  }
-  #puh .hero-caption,
-  #puh .hero-caption h1 + p {
-    margin-top: 6px;
-  }
-  #puh .hero-identity span {
-    max-width: none;
-    margin-top: 2px;
-  }
-}
-@media (scripting: none) {
-  #puh header::before {
-    opacity: 1;
-  }
-  #puh .menu {
-    display: none;
-  }
-}
-
 #puh .brand {
   display: flex;
   align-items: center;
@@ -755,10 +91,69 @@ html:has(#puh) {
   letter-spacing: 1px;
   margin-top: 4px;
 }
+#puh nav {
+  display: flex;
+  gap: 32px;
+  font-size: 14px;
+}
+#puh nav a {
+  padding: 16px 0;
+}
+#puh nav a:hover {
+  color: var(--cyan);
+}
+#puh .menu {
+  display: none;
+}
+#puh .hero {
+  min-height: 760px;
+  height: 100svh;
+  max-height: 1100px;
+  background: var(--navy);
+  position: relative;
+  color: white;
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+}
+#puh .hero-art {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(100deg,#09162b 5%,#102c46 65%,#235263);
+  background-size: cover;
+  background-position: center;
+}
+#puh .hero-art:after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg,#061324b3,transparent),linear-gradient(0deg,#0613249e,transparent 40%);
+}
+#puh .hero-copy {
+  position: relative;
+  margin: 80px 8% 90px;
+  z-index: 1;
+}
 #puh .eyebrow {
   font-size: 13px;
   letter-spacing: 2.7px;
   font-weight: 500;
+}
+#puh .hero .eyebrow {
+  color: var(--cyan);
+  margin-bottom: 32px;
+}
+#puh h1 {
+  font-size: clamp(40px,4.4vw,72px);
+  letter-spacing: -2px;
+  line-height: 1.35;
+  font-weight: 600;
+  margin: 0 0 30px;
+}
+#puh .hero-copy>p:not(.eyebrow) {
+  font-size: 19px;
+  color: #d4e0eb;
+  line-height: 1.9;
 }
 #puh .line-link {
   margin-top: 32px;
@@ -772,6 +167,17 @@ html:has(#puh) {
 }
 #puh .line-link span {
   font-size: 24px;
+}
+#puh .hero-bottom {
+  position: absolute;
+  bottom: 38px;
+  left: 8%;
+  right: 8%;
+  display: flex;
+  justify-content: space-between;
+  font-size: 11px;
+  letter-spacing: 1.5px;
+  color: #c5d3de;
 }
 #puh .section {
   padding: 125px 8%;
@@ -1070,7 +476,7 @@ html:has(#puh) {
   top: 10px;
 }
 #puh :focus-visible {
-  outline: 2px solid var(--sky);
+  outline: 2px solid #38b5e0;
   outline-offset: 5px;
 }
 @media (min-width:1600px) {
@@ -1080,6 +486,12 @@ html:has(#puh) {
   }
 }
 @media (max-width:1000px) {
+  #puh header {
+    padding: 0 6%;
+  }
+  #puh nav {
+    gap: 18px;
+  }
   #puh .brand small {
     display: none;
   }
@@ -1087,6 +499,12 @@ html:has(#puh) {
     grid-template-columns: 1fr;
     padding: 80px 7%;
     gap: 25px;
+  }
+  #puh .hero {
+    min-height: 670px;
+  }
+  #puh .hero-copy {
+    margin-left: 7%;
   }
   #puh .section-label {
     padding: 0;
@@ -1096,15 +514,64 @@ html:has(#puh) {
   }
 }
 @media (max-width:680px) {
+  #puh header {
+    height: 76px;
+  }
   #puh .brand>b {
     font-size: 30px;
   }
   #puh .brand>span {
     font-size: 14px;
   }
+  #puh .menu {
+    display: block;
+    color: white;
+    background: none;
+    border: 0;
+    font-size: 14px;
+  }
+  #puh nav {
+    display: none;
+    position: absolute;
+    top: 76px;
+    left: 0;
+    right: 0;
+    background: var(--navy);
+    padding: 20px 7%;
+    flex-direction: column;
+    gap: 0;
+  }
+  #puh nav.open {
+    display: flex;
+  }
+  #puh .hero {
+    min-height: 650px;
+    max-height: 900px;
+  }
+  #puh .hero-copy {
+    margin: 110px 7% 80px;
+  }
+  #puh h1 {
+    font-size: 39px;
+    letter-spacing: -1.6px;
+  }
+  #puh .hero-copy>p:not(.eyebrow) {
+    font-size: 16px;
+  }
   #puh .eyebrow {
     font-size: 11px;
     letter-spacing: 1.5px;
+  }
+  #puh .hero-bottom span {
+    max-width: 220px;
+    font-size: 9px;
+    line-height: 1.8;
+  }
+  #puh .hero-bottom {
+    left: 7%;
+    right: 7%;
+    bottom: 26px;
+    align-items: center;
   }
   #puh .section {
     padding: 65px 7%;
@@ -1195,10 +662,25 @@ html:has(#puh) {
   html:has(#puh) {
     scroll-behavior: auto;
   }
-  #puh *,
-  #puh header::before {
+  #puh * {
     transition: none !important;
   }
+}
+#puh header .brand>span {
+  font-size: 23px;
+  font-weight: 700;
+  letter-spacing: -.8px;
+}
+#puh header .brand small {
+  font-size: 10px;
+  font-weight: 400;
+  letter-spacing: 1.8px;
+}
+#puh .hero-art {
+  background-image: url(/home/hero.webp);
+}
+#puh .hero h1 {
+  font-size: clamp(38px,4.1vw,66px);
 }
 #puh .identity {
   display: flex;
@@ -1390,6 +872,14 @@ html:has(#puh) {
   text-decoration: underline;
 }
 @media (max-width:680px) {
+  #puh header .brand>span {
+    font-size: 20px;
+  }
+  #puh .hero h1 {
+    font-size: 35px;
+    line-height: 1.45;
+    letter-spacing: -1.8px;
+  }
   #puh .stats {
     grid-template-columns: 1fr 1fr;
     gap: 15px;
@@ -1718,9 +1208,55 @@ html:has(#puh) {
   --navy: #071d32;
   --line: #dfe5ea;
 }
+#puh header {
+  position: absolute;
+  padding: 0 5%;
+  height: 96px;
+}
+#puh header .brand>span {
+  font-size: 24px;
+}
+#puh nav {
+  gap: 30px;
+  font-size: 15px;
+}
+#puh nav a {
+  font-weight: 500;
+}
+#puh .hero {
+  min-height: 730px;
+  max-height: 1050px;
+}
+#puh .hero-copy {
+  margin: 110px auto 80px;
+  text-align: center;
+  width: 90%;
+  max-width: 1300px;
+}
+#puh .hero h1 {
+  font-weight: 700;
+  font-size: clamp(40px,4.8vw,74px);
+  line-height: 1.35;
+  letter-spacing: -2px;
+}
+#puh .hero .eyebrow {
+  color: #d4ecfa;
+  letter-spacing: 4px;
+}
+#puh .hero-art:after {
+  background: linear-gradient(180deg,#041a2c70,#041a2c32 45%,#041a2c80);
+}
+#puh .hero-copy>p:not(.eyebrow) {
+  font-size: 20px;
+  color: #f3f7fa;
+}
 #puh .line-link {
   margin: 32px auto 0;
   gap: 50px;
+}
+#puh .hero-bottom {
+  left: 5%;
+  right: 5%;
 }
 #puh .review-note {
   top: 96px;
@@ -2289,12 +1825,22 @@ html:has(#puh) {
 #puh footer {
   padding: 30px 5%;
 }
+#puh .menu {
+  cursor: pointer;
+}
 @media (min-width:1700px) {
   #puh .areas article {
     min-height: 450px;
   }
 }
 @media (max-width:1050px) {
+  #puh nav {
+    gap: 18px;
+    font-size: 13px;
+  }
+  #puh header .brand>span {
+    font-size: 20px;
+  }
   #puh .section {
     padding: 80px 5%;
   }
@@ -2339,11 +1885,71 @@ html:has(#puh) {
   }
 }
 @media (max-width:760px) {
+  #puh header {
+    height: 76px;
+    padding: 0 6%;
+  }
+  #puh header .brand>span {
+    font-size: 20px;
+  }
+  #puh .menu {
+    display: block;
+    background: none;
+    border: 0;
+    color: white;
+    font-size: 14px;
+  }
+  #puh nav {
+    display: none;
+    position: absolute;
+    top: 76px;
+    left: 0;
+    right: 0;
+    flex-direction: column;
+    background: #071d32;
+    padding: 16px 6%;
+    gap: 0;
+  }
+  #puh nav.open {
+    display: flex;
+  }
+  #puh nav a {
+    padding: 14px 0;
+    font-size: 15px;
+  }
   #puh .review-note {
     top: 76px;
     font-size: 10px;
     text-align: left;
     padding: 9px 6%;
+  }
+  #puh .hero {
+    min-height: 720px;
+    max-height: 900px;
+  }
+  #puh .hero-copy {
+    width: 88%;
+    margin: 115px auto 90px;
+  }
+  #puh .hero h1 {
+    font-size: clamp(32px,6.5vw,46px);
+    letter-spacing: -1.5px;
+    line-height: 1.5;
+  }
+  #puh .hero .eyebrow {
+    font-size: 10px;
+    letter-spacing: 2px;
+    margin-bottom: 25px;
+  }
+  #puh .hero-copy>p:not(.eyebrow) {
+    font-size: 15px;
+  }
+  #puh .hero-art {
+    background-position: 62% center;
+  }
+  #puh .hero-bottom {
+    left: 6%;
+    right: 6%;
   }
   #puh .section {
     padding: 65px 6%;
@@ -2501,6 +2107,9 @@ html:has(#puh) {
   }
 }
 @media (max-width:390px) {
+  #puh .hero h1 {
+    font-size: 29px;
+  }
   #puh .areas article {
     padding: 18px 14px;
   }
@@ -2624,6 +2233,48 @@ html:has(#puh) {
   #puh .company-image figcaption {
     bottom: 20px;
     left: 20px;
+  }
+}
+#puh .hero .eyebrow {
+  font-size: 17px;
+  letter-spacing: 2px;
+  font-weight: 600;
+}
+@media (max-width:760px) {
+  #puh .hero .eyebrow {
+    font-size: 13px;
+    letter-spacing: 1px;
+  }
+}
+#puh nav {
+  align-items: center;
+}
+#puh nav .signature-nav {
+  background: #080808;
+  color: #fff !important;
+  font-family: 'Caveat','Segoe Script','Brush Script MT',cursive;
+  font-size: 27px;
+  font-weight: 600;
+  line-height: 1.1;
+  letter-spacing: 0;
+  padding: 9px 20px 11px;
+  transform: rotate(-3deg);
+  border: 1px solid #ffffff28;
+  box-shadow: 0 5px 16px #0002;
+}
+#puh nav .signature-nav:hover {
+  background: #202020;
+  transform: rotate(0deg);
+}
+@media (max-width:760px) {
+  #puh nav {
+    align-items: stretch;
+  }
+  #puh nav .signature-nav {
+    align-self: flex-start;
+    margin: 12px 0 8px;
+    padding: 8px 23px 10px;
+    font-size: 28px;
   }
 }
 #puh .areas {
@@ -2755,6 +2406,9 @@ html:has(#puh) {
   #puh header .official-brand {
     width: 230px;
     height: 62px;
+  }
+  #puh nav {
+    gap: 18px;
   }
 }
 @media (max-width:760px) {
