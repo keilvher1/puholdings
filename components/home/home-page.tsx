@@ -1,10 +1,11 @@
 /* eslint-disable @next/next/no-img-element -- 시안과 같은 렌더링을 위해 <img>를 그대로 쓴다(next/image의 크기 속성·srcset이 레이아웃을 바꾼다) */
 import { HomeHeader } from "./home-header"
+import { HeroSection } from "./home-hero"
 import "./home-fonts.css"
 import "./home.css"
 
-// 공개 홈(/). 리뉴얼 시안 https://pu-holdings-renewal.puholdings.chatgpt.site/ 의 마크업을 1:1로 옮겼다.
-// 문구·구조를 바꿀 때는 시안 HTML과 나란히 비교할 수 있게 원본 순서와 태그를 유지한다.
+// 공개 홈(/). 첫 화면은 리뉴얼 시안에서 발굴·투자·보육·성장의 스크롤 장면으로 바꿨다.
+// COMPANY부터 푸터까지는 기존 순서와 내용을 유지한다.
 // 스타일은 ./home.css(#puh 범위), 글꼴은 ./home-fonts.css(next/font를 쓰지 않는 이유도 거기 적었다).
 export function HomePage() {
   return (
@@ -22,23 +23,6 @@ export function HomePage() {
       </main>
       <HomeFooter />
     </div>
-  )
-}
-
-function HeroSection() {
-  return (
-    <section className="hero" id="home">
-      <div className="hero-art"></div>
-      <div className="hero-copy">
-        <p className="eyebrow">경북 포항 유일 공공형 액셀러레이터</p>
-        <h1>지역의 가능성을 발굴하고,<br />투자로 성장을 연결합니다.</h1>
-        <p>대학과 지역의 창업기업이 더 넓은 시장으로 나아가도록.<br />발굴부터 투자, 보육과 후속 성장까지 함께합니다.</p>
-      </div>
-      <div className="hero-bottom">
-        <span>UNIVERSITY TECHNOLOGY HOLDINGS &amp; ACCELERATOR</span>
-        <a href="#company">SCROLL ↓</a>
-      </div>
-    </section>
   )
 }
 
