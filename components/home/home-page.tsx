@@ -588,27 +588,10 @@ function SignatureSection() {
             <p>스타트업의 다음 가능성을 만나는 시작.</p>
             <span className="program-link">바로가기 <b>↗</b><span className="sr-only"> (새 창)</span></span>
           </a>
-          <a className="signature-card" href="https://modu-changup.vercel.app/" target="_blank" rel="noopener noreferrer">
-            <span className="program-no">02 / FEEDBACK</span>
-            <div className="program-art signature-logo">
-              <img src="/home/feedback-logo.svg" alt="24시간 첨삭 로고" loading="lazy" />
-            </div>
-            <h3>24시간 첨삭 플랫폼</h3>
-            <p>창업의 생각을 다듬는 첨삭 프로그램.</p>
-            <span className="program-link">바로가기 <b>↗</b><span className="sr-only"> (새 창)</span></span>
-          </a>
-          <a className="signature-card" href="https://pohang-entrepreneur-platform.vercel.app/" target="_blank" rel="noopener noreferrer">
-            <span className="program-no">03 / STARTUP DATABASE</span>
-            <div className="program-art signature-logo">
-              <img src="/home/post-logo.svg" alt="POST 로고" loading="lazy" />
-            </div>
-            <h3>POST <span className="development-badge">개발중</span><small>포항 스타트업 DB 플랫폼</small></h3>
-            <p>지역의 창업기업과 생태계를 연결하는 플랫폼.</p>
-            <span className="program-link">바로가기 <b>↗</b><span className="sr-only"> (새 창)</span></span>
-          </a>
-          {/* 04·05는 각 누리집 머리글의 로고를 그대로 따 왔다. 이름·한 줄은 그 누리집이 쓴 말에서 골랐다. */}
+          {/* 2026-12-14 실장님 요청으로 스핏·대경권·Come & Startup 세 개만 둔다(24시간 첨삭·POST·벤처데스크 카드는 뺐다).
+              02는 누리집 머리글의 로고를 그대로 따 왔다. 이름·한 줄은 그 누리집이 쓴 말에서 골랐다. */}
           <a className="signature-card" href="https://dgcic.co.kr/" target="_blank" rel="noopener noreferrer">
-            <span className="program-no">04 / IR CHAMPIONSHIP</span>
+            <span className="program-no">02 / IR CHAMPIONSHIP</span>
             <div className="program-art signature-logo dgcic-brand">
               <img src="/home/dgcic-logo.webp" alt="대경권 캠퍼스 IR 챔피언십 로고" loading="lazy" />
             </div>
@@ -616,24 +599,15 @@ function SignatureSection() {
             <p>대구·경북 대학 창업팀의 새로운 도약.</p>
             <span className="program-link">바로가기 <b>↗</b><span className="sr-only"> (새 창)</span></span>
           </a>
-          <a className="signature-card" href="https://venturedesk.co.kr/" target="_blank" rel="noopener noreferrer">
-            <span className="program-no">05 / STARTUP NEWS</span>
-            <div className="program-art signature-logo">
-              <img src="/home/venturedesk-logo.webp" alt="벤처데스크 로고" loading="lazy" />
-            </div>
-            <h3>벤처데스크 <small>창업·벤처 인터넷신문</small></h3>
-            <p>뉴스와 칼럼으로 읽는 대구·경북 창업 현장.</p>
-            <span className="program-link">바로가기 <b>↗</b><span className="sr-only"> (새 창)</span></span>
-          </a>
-          {/* 06은 도메인(pucns.co.kr, 2026-12-14 등록)만 있고 누리집·로고가 아직 없다. 로고 칸에는 이름을 글자로 두고,
-              누리집이 열리면 04·05처럼 로고와 한 줄 소개를 그 누리집에서 따 와 바꾼다. */}
+          {/* 03은 도메인(pucns.co.kr, 2026-12-14 등록)만 있고 누리집·로고가 아직 없어 로고 칸에 이름을 글자로 둔다.
+              한 줄 소개는 실장님이 정한 문구다. 누리집이 열리면 로고만 02처럼 그 누리집 머리글에서 따 와 바꾼다. */}
           <a className="signature-card" href="https://pucns.co.kr/" target="_blank" rel="noopener noreferrer">
-            <span className="program-no">06 / COME &amp; STARTUP</span>
+            <span className="program-no">03 / COME &amp; STARTUP</span>
             <div className="program-art signature-logo cns-brand" aria-hidden="true">
               <span>Come <b>&amp;</b> Startup</span>
             </div>
             <h3>Come &amp; Startup</h3>
-            <p>홈페이지를 준비하고 있습니다.</p>
+            <p>자체배치 액셀러레이팅 및 투자연계 프로그램.</p>
             <span className="program-link">바로가기 <b>↗</b><span className="sr-only"> (새 창)</span></span>
           </a>
         </div>
