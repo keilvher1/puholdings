@@ -2833,9 +2833,12 @@ html:has(#puh) {
 #puh .signature-card h3 small {
   color: #5d7587;
 }
-/* 긴 기업명(에스케이디에프엔에이치)이 4열 좁은 폭(1000~1200px)에서 칸을 넘지 않게 글자 사이에서 끊고, 두 줄 길이를 고르게 한다
+/* 긴 기업명(에스케이디에프앤에이치)이 4열 좁은 폭(1000~1200px)에서 칸을 넘지 않게 글자 사이에서 끊고, 두 줄 길이를 고르게 한다
    (overflow-wrap:anywhere만으로는 끝 글자 한두 개만 아랫줄로 떨어진다). */
 #puh .portfolio-grid h3 {
   word-break: break-all;
+  text-wrap: balance;
+}
+#puh .portfolio-grid p {
   text-wrap: balance;
 }

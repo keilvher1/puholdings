@@ -284,18 +284,61 @@ function PortfolioSection() {
             <h3>헤브론웍스</h3>
             <p>2026년 9월 투자 완료</p>
           </article>
-          {/* 2026-12 추가 11곳 — 분야·한 줄 소개를 받기 전이라 이름만 둔다 */}
-          <article><span>INVESTMENT</span><h3>기린컴퍼니</h3></article>
-          <article><span>INVESTMENT</span><h3>퀘스트온</h3></article>
-          <article><span>INVESTMENT</span><h3>국대교정</h3></article>
-          <article><span>INVESTMENT</span><h3>도화</h3></article>
-          <article><span>INVESTMENT</span><h3>바이즈</h3></article>
-          <article><span>INVESTMENT</span><h3>오레아</h3></article>
-          <article><span>INVESTMENT</span><h3>지엔티글로비즈</h3></article>
-          <article><span>INVESTMENT</span><h3>에스케이디에프엔에이치</h3></article>
-          <article><span>INVESTMENT</span><h3>금마니</h3></article>
-          <article><span>INVESTMENT</span><h3>예담라이프</h3></article>
-          <article><span>INVESTMENT</span><h3>와투비에듀</h3></article>
+          <article>
+            <span>BIO / ORAL CARE</span>
+            <h3>기린컴퍼니</h3>
+            <p>PDRN 기반 구강케어 브랜드 및 헬스케어 제품 유통</p>
+          </article>
+          <article>
+            <span>DIGITAL GAME</span>
+            <h3>퀘스트온</h3>
+            <p>글로벌 B2B 디지털 게임 유통</p>
+          </article>
+          <article>
+            <span>FITNESS</span>
+            <h3>국대교정</h3>
+            <p>체형관리·컨디셔닝 및 전문 트레이너 교육</p>
+          </article>
+          <article>
+            <span>LOGISTICS / AGV</span>
+            <h3>도화</h3>
+            <p>AGV 기반 산업용 물류자동화 솔루션</p>
+          </article>
+          <article>
+            <span>HR / LEGAL</span>
+            <h3>바이즈</h3>
+            <p>외국인 고용 관련 노무·법률·행정 통합지원 서비스</p>
+          </article>
+          <article>
+            <span>FASHION / B2B</span>
+            <h3>오레아</h3>
+            <p>패션 브랜드와 바이어를 연결하는 B2B 도매 플랫폼</p>
+          </article>
+          <article>
+            <span>COMMERCE</span>
+            <h3>지엔티글로비즈</h3>
+            <p>브랜드와 셀러를 연결하는 상품 유통·판로 확대 전문</p>
+          </article>
+          <article>
+            <span>FOOD / OEM·ODM</span>
+            <h3>에스케이디에프앤에이치</h3>
+            <p>한식 간편식 OEM·ODM 제조 전문</p>
+          </article>
+          <article>
+            <span>JEWELRY / GOLD</span>
+            <h3>금마니</h3>
+            <p>순금 주얼리 및 프리미엄 금 상품 제조·유통</p>
+          </article>
+          <article>
+            <span>FUNERAL SERVICE</span>
+            <h3>예담라이프</h3>
+            <p>후불상조부터 유품정리까지 제공하는 통합 장례서비스</p>
+          </article>
+          <article>
+            <span>CAREER EDUCATION</span>
+            <h3>와투비에듀</h3>
+            <p>학생 맞춤형 진로·학과 설계 및 교육 상담 서비스</p>
+          </article>
         </div>
         <div className="programs">
           <h3>기업을 성장시키는 운영 경험</h3>
