@@ -138,7 +138,10 @@
     if(!/^\d{4,16}$/.test(approval)||!date||amount===null)return null;
     // 취소된 승인은 내역서의 취소 줄(취소일·음수 금액)과 짝이 맞도록 읽는다.
     const cancelDate=CardLedger.normalizeDate(value("취소일시").slice(0,10));
-    return {date:cancelDate||date,approvedOn:date,approval,amount:cancelDate?-Math.abs(amount):amount,cancelled:!!cancelDate,
+    // 매입금액 0·매입취소금액이 있는 전표는 취소일시가 없어도 매입이 통째로 취소된 것이다(해외 광고 결제 등). 날짜는 거래일 그대로.
+    const voided=!cancelDate&&CardLedger.amountValue(value("매입금액"))===0&&CardLedger.amountValue(value("매입취소금액"))>0;
+    const cancelled=!!cancelDate||voided;
+    return {date:cancelDate||date,approvedOn:date,approval,amount:cancelled?-Math.abs(amount):amount,cancelled,
       merchant:value("가맹점명",10),industry:value("업종",10),card:value("카드번호")};
   }
   // 승인전표 PDF면 {pdf, slips, skipped}(pdf는 열린 채 — 다 쓰면 destroy), 아니면 null. 앞 세 쪽에서 먼저 알아본다.
