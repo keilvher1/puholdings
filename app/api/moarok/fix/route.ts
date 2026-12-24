@@ -4,7 +4,7 @@ import { clientKey, fail, fromThisSite, hasMoarokSession, reserveWrites } from "
 
 // 모아록 회의록 수정 요청(/moarok/fix, public/moarok/fix.js). 모아록 비밀번호 세션으로 연다.
 // GET: 처음(since=0)에는 항목 전부와 고친 값 전부, 그 뒤로는 ?since=seq 이후 바뀐 고친 값만.
-// POST { id, patch, member }: 한 항목의 고친 칸만 보낸다. 칸별로 합치고(null은 원래대로) 쓰기마다 이력을 남긴다.
+// POST { id, patch, member }: 한 항목의 고친 칸(글 칸·처리 표시·회의 사진 목록)만 보낸다. 칸별로 합치고(null은 원래대로) 쓰기마다 이력을 남긴다.
 // 모아록 기록(moarok_records)은 건드리지 않는다.
 
 export const runtime = "nodejs"
@@ -13,15 +13,18 @@ const TEXT_LIMITS: Record<string, number> = { topic: 300, people: 2000, body: 10
 const DATE = /^\d{4}-\d{2}-\d{2}$/
 const TIME = /^\d{2}:\d{2}$/
 const MAX_ISSUES = 50
+// 회의 사진: 모아록 파일 저장소(moarok/files/{sha256}.확장자)에 있는 그림만, 한 건에 12장까지.
+const PHOTO = /^moarok\/files\/[0-9a-f]{64}\.(jpg|png|webp|gif)$/
+const MAX_PHOTOS = 12
 
-type Patch = Record<string, string | number[] | null>
+type Patch = Record<string, string | number[] | string[] | null>
 
 // 보낸 칸을 확인해 저장할 모양으로 돌려준다. 틀리면 화면에 보일 문구.
 export function readPatch(raw: unknown): Patch | string {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return "저장할 내용이 없습니다."
   const out: Patch = {}
   for (const [key, value] of Object.entries(raw as Record<string, unknown>)) {
-    const known = key === "done" || key === "date" || key === "time" || key in TEXT_LIMITS
+    const known = key === "done" || key === "photos" || key === "date" || key === "time" || key in TEXT_LIMITS
     if (!known) return "저장할 칸이 올바르지 않습니다."
     if (value === null) {
       out[key] = null
@@ -30,6 +33,11 @@ export function readPatch(raw: unknown): Patch | string {
         return "처리한 항목 표시가 올바르지 않습니다."
       }
       out.done = [...new Set(value as number[])].sort((a, b) => a - b)
+    } else if (key === "photos") {
+      if (!Array.isArray(value) || value.length > MAX_PHOTOS || !value.every((p) => typeof p === "string" && PHOTO.test(p))) {
+        return `회의 사진 목록이 올바르지 않습니다(${MAX_PHOTOS}장까지).`
+      }
+      out.photos = [...new Set(value as string[])]
     } else if (key === "date" || key === "time") {
       if (typeof value !== "string" || (value && !(key === "date" ? DATE : TIME).test(value))) {
         return key === "date" ? "회의 날짜를 2026-07-22처럼 적어 주세요." : "회의 시각을 18:30처럼 적어 주세요."

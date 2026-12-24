@@ -42,6 +42,15 @@ describe("readPatch — 보낸 칸 검사", () => {
       .toEqual({ topic: "주제", people: null, done: [0, 2], date: "2026-07-22", time: "18:30" })
     expect(readPatch({ date: "" })).toEqual({ date: "" })
   })
+  it("회의 사진은 moarok/files의 그림 경로만, 중복은 하나로, 빈 목록·null도 받는다", () => {
+    const a = `moarok/files/${"a".repeat(64)}.jpg`, b = `moarok/files/${"b".repeat(64)}.png`
+    expect(readPatch({ photos: [a, b, a] })).toEqual({ photos: [a, b] })
+    expect(readPatch({ photos: [] })).toEqual({ photos: [] })
+    expect(readPatch({ photos: null })).toEqual({ photos: null })
+    expect(readPatch({ photos: ["submissions/x.jpg"] })).toContain("회의 사진")
+    expect(readPatch({ photos: [`moarok/files/${"a".repeat(64)}.pdf`] })).toContain("회의 사진")
+    expect(readPatch({ photos: Array.from({ length: 13 }, (_, i) => `moarok/files/${String(i).padStart(64, "0")}.jpg`) })).toContain("12장")
+  })
   it("모르는 칸·틀린 날짜·너무 긴 글·빈 내용은 문구로 돌려준다", () => {
     expect(readPatch({ amount: "1" })).toBe("저장할 칸이 올바르지 않습니다.")
     expect(readPatch({ date: "7/22" })).toContain("회의 날짜")

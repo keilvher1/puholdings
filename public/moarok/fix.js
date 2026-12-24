@@ -1,12 +1,13 @@
 // 모아록 회의록 수정 요청(/moarok/fix). 항목·고친 값은 /api/moarok/fix에서 받고, 고친 칸만 0.7초 뒤 올린다.
 // 다른 사람이 고친 내용은 10초마다(창으로 돌아올 때도) 받아 오고, 지금 고치는 칸·아직 안 올린 칸은 덮지 않는다.
+// 회의 사진은 사진 모음(모아록에 올라온 사진, 항목 kind 'pool')에서 고르거나 기기에서 올린다(/api/moarok/files, 올리기 전에 줄임).
 // 비밀번호는 모아록과 같은 세션(/api/moarok/auth), 이름은 모아록과 같은 브라우저 저장값(moarok.member)을 쓴다.
 "use strict"
 ;(() => {
   const F = ["date", "time", "topic", "people", "body", "note", "memo"]
   const LABEL = { date: "회의 날짜", time: "회의 시각", topic: "주제", people: "참석자", body: "주요내용", note: "비고", memo: "메모" }
   const ST = { open: "남음", wip: "고치는 중", done: "끝" }
-  const NAME_KEY = "moarok.member", POLL_MS = 10000, SAVE_MS = 700, RETRY_MS = 5000
+  const NAME_KEY = "moarok.member", POLL_MS = 10000, SAVE_MS = 700, RETRY_MS = 5000, MAX_PHOTOS = 12, PHOTO_SIDE = 1600
   const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)]
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c])
   const fileUrl = (p) => "/api/file?pathname=" + encodeURIComponent(p)
@@ -19,9 +20,11 @@
   const items = new Map() // id → 항목
   const server = new Map() // id → { data, seq, member, at } 서버에 저장된 고친 값
   const pending = new Map() // id → { 칸: 값 | null } 아직 올리지 않은 고친 칸(null = 원래대로)
+  const pool = new Map() // pathname → { cap, kind, date, origin } 고를 수 있는 사진
+  const uploads = new Map() // 이 브라우저에서 올린 사진 pathname → 설명
   const busy = new Set(), timers = new Map()
   let cursor = 0, polling = false, started = false, lastSaved = null, saveError = ""
-  let cards = [], links = new Map(), filter = "all"
+  let cards = [], links = new Map(), filter = "all", pickFor = null, pkFilter = "all"
 
   class ApiError extends Error {
     constructor(message, status, locked) { super(message); this.status = status; this.locked = locked }
@@ -53,10 +56,24 @@
     return (p && "done" in p ? p.done : stored(id).done) ?? []
   }
   const changed = (id, f) => f !== "memo" && cur(id, f) !== orig(id, f)
+  const origPhotos = (id) => items.get(id).photos.map((p) => p.pathname)
+  const photosOf = (id) => {
+    const p = pending.get(id)
+    return (p && "photos" in p ? p.photos : stored(id).photos) ?? origPhotos(id)
+  }
+  const photosChanged = (id) => !same(photosOf(id), origPhotos(id))
+  const capOf = (id, path) =>
+    items.get(id)?.photos.find((p) => p.pathname === path)?.cap || pool.get(path)?.cap || uploads.get(path) || "올린 사진"
+  // 쓰는 건: 이 페이지의 건(지금 고른 사진) + 이 페이지에 없는 건 중 복사본에서 그 사진을 쓰는 건(pool.inuse)
+  let onPage = new Set()
+  const usedBy = (path) => [
+    ...[...items.keys()].filter((id) => photosOf(id).includes(path)),
+    ...(pool.get(path)?.inuse || []).filter((k) => !onPage.has(k)),
+  ]
   function status(id) {
     const d = doneOf(id).length
     if (d >= items.get(id).issues.length) return "done"
-    return d || F.some((f) => (f === "memo" ? cur(id, f) !== "" : changed(id, f))) ? "wip" : "open"
+    return d || photosChanged(id) || F.some((f) => (f === "memo" ? cur(id, f) !== "" : changed(id, f))) ? "wip" : "open"
   }
   const when = (at) => {
     const d = new Date(at)
@@ -74,7 +91,9 @@
       `<li><label><input type="checkbox" data-i="${i}"><span class="it"><span class="what">${esc(what)}</span><span class="how">${esc(how)}</span></span></label></li>`).join("")
     const pic = (p, cap, cls = "") =>
       `<figure${cls}><button type="button" class="zoom" aria-label="${esc(cap)} 크게 보기"><img src="${esc(fileUrl(p.pathname))}" alt="${esc(cap)}" loading="lazy"></button><figcaption>${esc(cap)}</figcaption></figure>`
-    const pics = it.photos.map((p) => pic(p, p.cap)).join("") + it.slips.map((s) => pic(s, `승인전표 ${s.key}`, ' class="slip"')).join("")
+    const pics = `<div class="picbar"><p class="t">회의 사진 <span class="n"></span>장</p><button type="button" class="undo" data-u="photos" hidden>원래대로</button>` +
+      `<button type="button" class="pick">사진 바꾸기·더하기</button></div><div class="phs"></div>` +
+      it.slips.map((s) => pic(s, `승인전표 ${s.key}`, ' class="slip"')).join("")
     const fld = (f, kind, extra = "") => {
       const fid = esc(`${id}-${f}`)
       const ctl = kind === "area"
@@ -128,6 +147,24 @@
       for (const b of $$("input[type=checkbox]", card)) b.checked = d.includes(Number(b.dataset.i))
     }
   }
+  // 회의 사진 칸: 목록이 바뀐 때만 다시 그린다.
+  function renderPhotos(card) {
+    const id = card.dataset.id, list = photosOf(id), key = JSON.stringify(list), box = $(".phs", card)
+    if (box.dataset.k !== key) {
+      box.dataset.k = key
+      box.innerHTML = list.length
+        ? list.map((p) => {
+          const cap = capOf(id, p)
+          return `<figure class="ph"><button type="button" class="zoom" aria-label="${esc(cap)} 크게 보기"><img src="${esc(fileUrl(p))}" alt="${esc(cap)}" loading="lazy"></button>` +
+            `<figcaption><span title="${esc(cap)}">${esc(cap)}</span><button type="button" class="rm" data-rm="${esc(p)}" aria-label="${esc(cap)} 빼기">빼기</button></figcaption></figure>`
+        }).join("")
+        : `<p class="nophoto">회의 사진이 없습니다. '사진 바꾸기·더하기'로 넣어 주세요.</p>`
+    }
+    $(".picbar .n", card).textContent = list.length
+    const c = photosChanged(id)
+    $(".pics", card).classList.toggle("changed", c)
+    $('[data-u="photos"]', card).hidden = !c
+  }
   function paint(card) {
     const id = card.dataset.id, st = status(id), li = links.get(id)
     card.dataset.st = st
@@ -141,6 +178,7 @@
       const u = $(`[data-u="${f}"]`, card)
       if (u) u.hidden = !c
     }
+    renderPhotos(card)
     const s = server.get(id)
     $(".who-ed", card).textContent = s?.member ? ` · 마지막 고침 ${s.member} ${when(s.at)}` : ""
   }
@@ -252,6 +290,7 @@
     }
     for (const id of touched) { const card = cardOf(id); fill(card); paint(card) }
     if (touched.length) counts()
+    if (touched.length && picker.open) updateTiles()
   }
   async function poll() {
     if (polling || !started) return
@@ -291,17 +330,26 @@
     for (const u of $$("[data-u]", card)) {
       u.addEventListener("click", () => {
         const f = u.dataset.u, el = $(`[data-f="${f}"]`, card)
+        if (f === "photos") return edit(card, { photos: null })
         el.value = orig(id, f)
         fit(el)
         edit(card, { [f]: null })
         el.focus()
       })
     }
-    for (const z of $$(".zoom", card)) z.addEventListener("click", () => view($("img", z)))
+    // 사진 칸은 다시 그려지므로 카드에서 한꺼번에 받는다.
+    card.addEventListener("click", (e) => {
+      const rm = e.target.closest(".rm"), z = e.target.closest(".zoom"), pk = e.target.closest(".pick")
+      if (rm) edit(card, { photos: photosOf(id).filter((p) => p !== rm.dataset.rm) })
+      else if (z) view($("img", z))
+      else if (pk) openPicker(card)
+    })
   }
 
   function build(list) {
     const cardItems = list.filter((it) => it.kind === "card"), missing = list.find((it) => it.kind === "missing")
+    for (const p of list.find((it) => it.kind === "pool")?.photos || []) pool.set(p.pathname, p)
+    onPage = new Set(cardItems.flatMap((it) => it.id.split("·")))
     for (const it of cardItems) items.set(it.id, it)
     $("#loading").remove()
     $("#empty").insertAdjacentHTML("beforebegin", cardItems.map(cardHtml).join("\n"))
@@ -344,6 +392,7 @@
   // ---------- 비밀번호 ----------
   function lock() {
     started = false
+    if (picker.open) picker.close()
     $("#app").hidden = true
     $("#gate").hidden = false
     $("#gatePw").focus()
@@ -384,12 +433,13 @@
   // ---------- 표로 내려받기(담당자용) ----------
   $("#export").addEventListener("click", () => {
     const now = new Date(), stamp = `${now.getFullYear()}-${p2(now.getMonth() + 1)}-${p2(now.getDate())} ${hm(now)}`
-    const head = ["건", "구분", "결제", "상태", "고친 칸", ...F.map((f) => LABEL[f]), "처리한 항목", "남은 항목", "마지막 고친 사람", "마지막 고친 시각", "내려받은 시각"]
+    const head = ["건", "구분", "결제", "상태", "고친 칸", ...F.map((f) => LABEL[f]), "회의 사진(고친 경우)", "처리한 항목", "남은 항목", "마지막 고친 사람", "마지막 고친 시각", "내려받은 시각"]
     const rows = cards.map((card) => {
       const id = card.dataset.id, it = items.get(id), d = doneOf(id), s = server.get(id)
       return [id, it.level === "fix" ? "고칠 것" : "확인만",
         it.pays.map((p) => `${p.key} ${p.date} ${p.time} ${p.merchant} ${p.amount}원`).join(" / "), ST[status(id)],
-        F.filter((f) => changed(id, f)).map((f) => LABEL[f]).join(", "), ...F.map((f) => cur(id, f)),
+        [...F.filter((f) => changed(id, f)).map((f) => LABEL[f]), ...(photosChanged(id) ? ["회의 사진"] : [])].join(", "), ...F.map((f) => cur(id, f)),
+        photosChanged(id) ? photosOf(id).map((p) => `${capOf(id, p)} [${p.split("/").pop().slice(0, 12)}]`).join(" / ") : "",
         d.map((i) => i + 1).join(", "), it.issues.filter((_, i) => !d.includes(i)).map(([w]) => w).join(" / "),
         s?.member || "", s ? when(s.at) : "", stamp]
     })
@@ -408,13 +458,126 @@
   })
 
   // ---------- 걸러 보기·크게 보기·기타 ----------
-  for (const b of $$(".chip")) {
+  for (const b of $$(".bar .chip")) {
     b.addEventListener("click", () => {
       filter = b.dataset.v
-      $$(".chip").forEach((x) => x.setAttribute("aria-pressed", String(x === b)))
+      $$(".bar .chip").forEach((x) => x.setAttribute("aria-pressed", String(x === b)))
       apply()
     })
   }
+  // ---------- 회의 사진 고르기 ----------
+  const picker = $("#picker"), grid = $("#pkGrid")
+  const pkMsg = (text, kind = "") => { const m = $("#pkMsg"); m.className = "msg" + (kind ? " " + kind : ""); m.textContent = text }
+  function poolList() {
+    const m = new Map(pool)
+    for (const [p, cap] of uploads) if (!m.has(p)) m.set(p, { cap, date: "" })
+    for (const id of items.keys()) for (const p of photosOf(id)) if (!m.has(p)) m.set(p, { cap: capOf(id, p), date: "" })
+    return [...m]
+  }
+  function openPicker(card) {
+    pickFor = card.dataset.id
+    const it = items.get(pickFor), days = new Set(it.pays.map((p) => p.date))
+    $("#pkTitle").textContent = `${pickFor} ${it.title} — 회의 사진 고르기`
+    grid.innerHTML = poolList().map(([p, m]) =>
+      `<li data-day="${days.has(m.date) ? 1 : 0}"><button type="button" class="tile" data-p="${esc(p)}" aria-pressed="false">` +
+      `<img src="${esc(fileUrl(p))}" alt="" loading="lazy"><span class="cap">${esc(m.cap)}</span><span class="use"></span>` +
+      `<span class="mark" aria-hidden="true"><svg><use href="#i-check"/></svg></span></button></li>`).join("") +
+      `<li class="pk-empty" hidden>이 조건에 맞는 사진이 없습니다.</li>`
+    updateTiles()
+    pkApply()
+    pkMsg(name() ? "" : "위 '수정한 사람'에 이름을 먼저 적어 주세요. 이름이 없으면 고른 사진이 저장되지 않습니다.", name() ? "" : "err")
+    if (!picker.open) picker.showModal()
+  }
+  function updateTiles() {
+    if (!pickFor) return
+    const mine = photosOf(pickFor)
+    for (const t of $$(".tile", grid)) {
+      const p = t.dataset.p, users = usedBy(p), others = users.filter((k) => k !== pickFor), use = $(".use", t)
+      t.setAttribute("aria-pressed", String(mine.includes(p)))
+      t.parentElement.dataset.free = users.length ? "0" : "1"
+      use.textContent = others.length ? `${others.join(", ")}에서도 쓰는 중` : mine.includes(p) ? "이 건에 들어 있음" : "쓰는 건 없음"
+      use.classList.toggle("other", others.length > 0)
+    }
+    $("#pkCount").textContent = `이 건 회의 사진 ${mine.length}장`
+  }
+  function pkApply() {
+    let n = 0
+    for (const li of $$("li[data-day]", grid)) {
+      const ok = pkFilter === "all" || (pkFilter === "day" && li.dataset.day === "1") || (pkFilter === "free" && li.dataset.free === "1")
+      li.hidden = !ok
+      if (ok) n++
+    }
+    $(".pk-empty", grid).hidden = n > 0
+  }
+  function setPhotos(list) {
+    if (list.length > MAX_PHOTOS) { pkMsg(`한 건에 회의 사진은 ${MAX_PHOTOS}장까지 넣을 수 있습니다.`, "err"); return false }
+    edit(cardOf(pickFor), { photos: list })
+    updateTiles()
+    return true
+  }
+  grid.addEventListener("click", (e) => {
+    const t = e.target.closest(".tile")
+    if (!t || !pickFor) return
+    const p = t.dataset.p, list = photosOf(pickFor)
+    setPhotos(list.includes(p) ? list.filter((x) => x !== p) : [...list, p])
+  })
+  for (const b of $$("[data-pk]")) {
+    b.addEventListener("click", () => {
+      pkFilter = b.dataset.pk
+      $$("[data-pk]").forEach((x) => x.setAttribute("aria-pressed", String(x === b)))
+      pkApply()
+    })
+  }
+  $("#pkClose").addEventListener("click", () => picker.close())
+  $("#pkDone").addEventListener("click", () => picker.close())
+  picker.addEventListener("close", () => { pickFor = null })
+
+  // 기기 사진: 긴 변 1600px JPEG로 줄여 올린다(4MB 상한·아이폰 HEIC도 브라우저가 열 수 있으면 JPEG로).
+  async function shrink(file) {
+    let src, url
+    try {
+      src = await createImageBitmap(file, { imageOrientation: "from-image" })
+    } catch {
+      url = URL.createObjectURL(file)
+      src = await new Promise((ok, no) => { const im = new Image(); im.onload = () => ok(im); im.onerror = () => no(new Error("decode")); im.src = url })
+    }
+    const w = src.naturalWidth || src.width, h = src.naturalHeight || src.height, k = Math.min(1, PHOTO_SIDE / Math.max(w, h))
+    const c = document.createElement("canvas")
+    c.width = Math.round(w * k)
+    c.height = Math.round(h * k)
+    c.getContext("2d").drawImage(src, 0, 0, c.width, c.height)
+    if (url) URL.revokeObjectURL(url)
+    const blob = await new Promise((ok) => c.toBlob(ok, "image/jpeg", 0.85))
+    if (!blob) throw new Error("decode")
+    return blob
+  }
+  $("#pkUpload").addEventListener("click", () => $("#pkFile").click())
+  $("#pkFile").addEventListener("change", async (e) => {
+    const files = [...e.target.files]
+    e.target.value = ""
+    for (const f of files) {
+      if (!pickFor) return
+      pkMsg(`올리는 중: ${f.name}`)
+      try {
+        const fd = new FormData()
+        fd.append("file", await shrink(f), (f.name.replace(/\.[^.]+$/, "") || "사진") + ".jpg")
+        const res = await fetch("/api/moarok/files", { method: "POST", body: fd, credentials: "same-origin" })
+        let data = {}
+        try { data = await res.json() } catch {}
+        if (!res.ok) throw new ApiError(data.error || `사진을 올리지 못했습니다(${res.status}).`, res.status, !!data.locked)
+        uploads.set(data.pathname, `올린 사진(${name() || "이름 없음"}) · ${f.name}`)
+        const list = photosOf(pickFor)
+        if (!list.includes(data.pathname) && !setPhotos([...list, data.pathname])) return
+        openPicker(cardOf(pickFor))
+        pkMsg(`올렸습니다: ${f.name}`, "ok")
+      } catch (err) {
+        if (err.locked) return lock()
+        pkMsg(err.message === "decode" ? "이 사진 형식은 열 수 없습니다. JPG·PNG 사진으로 올려 주세요." : said(err), "err")
+        return
+      }
+    }
+  })
+
   const viewer = $("#viewer"), vimg = document.createElement("img")
   viewer.append(vimg)
   function view(img) { vimg.src = img.src; vimg.alt = img.alt; viewer.showModal() }

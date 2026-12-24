@@ -125,8 +125,8 @@ td.num,th.num{text-align:right}
 
 dialog{border:0;padding:0;background:transparent;max-width:96vw;max-height:94vh}
 dialog::backdrop{background:var(--scrim)}
-dialog img{display:block;max-width:96vw;max-height:88vh;object-fit:contain;background:var(--surface);border-radius:var(--radius)}
-dialog .close{position:fixed;top:14px;right:18px;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:7px 12px;font-size:var(--text-body);cursor:pointer}
+#viewer img{display:block;max-width:96vw;max-height:88vh;object-fit:contain;background:var(--surface);border-radius:var(--radius)}
+#viewer .close{position:fixed;top:14px;right:18px;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:7px 12px;font-size:var(--text-body);cursor:pointer}
 
 @media (max-width:1000px){
   .layout{grid-template-columns:1fr}.idx{display:none}
@@ -150,3 +150,48 @@ dialog .close{position:fixed;top:14px;right:18px;background:var(--surface);borde
 .app[hidden]{display:none}
 .loading{margin:0;padding:40px;text-align:center;color:var(--ink-2);font-size:var(--text-body)}
 .by .who-ed{color:var(--ink-2)}
+
+/* 회의 사진 고르기 */
+.phs{display:contents}
+.picbar{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}
+.picbar .t{margin:0;font-size:var(--text-label);font-weight:600;color:var(--ink-2)}
+.pics.changed .picbar .t::after{content:"고침";margin-left:6px;font-size:var(--text-caption);font-weight:700;color:var(--navy-2);background:var(--tint);border-radius:var(--radius-tag);padding:1px 5px}
+.pick{margin-left:auto;background:var(--surface);color:var(--navy-2);border:1px solid var(--line);border-radius:var(--radius);padding:5px 11px;font-size:var(--text-label);font-weight:600;cursor:pointer;min-height:32px}
+.pick:hover{border-color:var(--line-hover);background:var(--tint-2)}
+.pics.changed .ph .zoom{border-color:var(--navy-2)}
+.ph figcaption{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.ph figcaption span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rm{flex:none;background:none;border:0;padding:0;font-size:var(--text-caption);color:var(--danger);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.nophoto{grid-column:1/-1;margin:0;padding:18px;text-align:center;font-size:var(--text-label);color:var(--ink-2);border:1px dashed var(--line);border-radius:var(--radius)}
+
+.picker{width:min(1120px,96vw);max-width:96vw;height:min(860px,92vh);max-height:92vh;background:var(--surface);border-radius:var(--radius-sheet);color:var(--ink)}
+.picker[open]{display:flex;flex-direction:column}
+.pk-head{display:flex;align-items:center;gap:12px;padding:16px 20px 12px;border-bottom:1px solid var(--line-2)}
+.pk-head h2{margin:0;font-size:var(--text-section);font-weight:700;letter-spacing:-.01em;min-width:0}
+.pk-head p{margin:2px 0 0;font-size:var(--text-label);color:var(--ink-2)}
+.pk-head .x{margin-left:auto;flex:none;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:7px 12px;font-size:var(--text-body);cursor:pointer}
+.pk-tools{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;padding:12px 20px;border-bottom:1px solid var(--line-2)}
+.pk-tools .primary{min-height:34px;padding:6px 12px}
+.pk-tools .msg{flex-basis:100%}
+.pk-grid{list-style:none;margin:0;padding:16px 20px;overflow:auto;flex:1;display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:12px;align-content:start}
+.pk-grid li[hidden]{display:none}
+.tile{display:flex;flex-direction:column;gap:5px;width:100%;padding:6px;border:1px solid var(--line-2);border-radius:var(--radius);background:var(--surface);text-align:left;cursor:pointer;position:relative}
+.tile:hover{border-color:var(--line-hover)}
+.tile img{display:block;width:100%;height:130px;object-fit:cover;border-radius:var(--radius-tag);background:var(--mat)}
+.tile .cap{font-size:var(--text-caption);line-height:1.45;color:var(--ink);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.tile .use{font-size:var(--text-caption);color:var(--ink-3)}
+.tile .use.other{color:var(--warn-ink);font-weight:600}
+.tile .mark{position:absolute;top:10px;right:10px;width:24px;height:24px;border-radius:999px;background:var(--surface);border:1px solid var(--line);display:grid;place-items:center}
+.tile .mark svg{width:14px;height:14px;visibility:hidden}
+.tile[aria-pressed="true"]{border-color:var(--navy-2);background:var(--tint-2);outline:1px solid var(--navy-2)}
+.tile[aria-pressed="true"] .mark{background:var(--navy-2);border-color:var(--navy-2)}
+.tile[aria-pressed="true"] .mark svg{visibility:visible}
+.pk-empty{grid-column:1/-1;margin:0;padding:30px;text-align:center;color:var(--ink-2);font-size:var(--text-body)}
+.pk-foot{display:flex;align-items:center;gap:12px;padding:12px 20px;border-top:1px solid var(--line-2)}
+.pk-foot span{font-size:var(--text-label);color:var(--ink-2)}
+.pk-foot .primary{margin-left:auto}
+@media (max-width:700px){
+  .picker{width:100vw;max-width:100vw;height:100dvh;max-height:100dvh;border-radius:0}
+  .pk-grid{grid-template-columns:repeat(2,minmax(0,1fr));padding:12px}
+  .pk-head,.pk-tools,.pk-foot{padding-left:12px;padding-right:12px}
+}

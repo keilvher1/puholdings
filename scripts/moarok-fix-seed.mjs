@@ -1,5 +1,6 @@
 // 모아록 회의록 수정 요청(/moarok/fix)에 항목을 넣는다(담당자가 직접 실행).
-// items.json: [{ id, kind: 'card' | 'missing', ..., photos: [{ file, cap }], slips: [{ key, file }] }]
+// items.json: [{ id, kind: 'card' | 'missing' | 'pool', ..., photos: [{ file, cap }], slips: [{ key, file }] }]
+//   pool = 건마다 사진을 바꿀 때 고르는 사진 모음(photos만).
 //   file은 items.json과 같은 폴더의 JPEG 이름. 그림은 Vercel Blob(private) moarok/files/{sha256}.jpg 에 올리고
 //   기록에는 { pathname }만 남긴다. 회의록 내용은 공개 저장소에 두지 않으므로 items.json은 저장소 밖에 둔다.
 // 같은 id는 내용을 바꾸고(고친 값은 그대로 남는다), 파일에 없는 id는 지우지 않고 알려만 준다.
@@ -23,8 +24,8 @@ if (!process.env.DATABASE_URL) fail("DATABASE_URL이 없습니다.")
 if (!process.env.BLOB_READ_WRITE_TOKEN) fail("BLOB_READ_WRITE_TOKEN이 없습니다.")
 
 const items = JSON.parse(readFileSync(jsonPath, "utf8"))
-if (!Array.isArray(items) || !items.every((it) => typeof it?.id === "string" && it.id.length <= 40 && ["card", "missing"].includes(it.kind))) {
-  fail("items.json 모양이 올바르지 않습니다(id 40자 이하, kind card·missing).")
+if (!Array.isArray(items) || !items.every((it) => typeof it?.id === "string" && it.id.length <= 40 && ["card", "missing", "pool"].includes(it.kind))) {
+  fail("items.json 모양이 올바르지 않습니다(id 40자 이하, kind card·missing·pool).")
 }
 
 const uploaded = new Map()

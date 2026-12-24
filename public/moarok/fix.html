@@ -5,10 +5,11 @@
 <link rel="stylesheet" href="/moarok/fonts.css">
 <link rel="stylesheet" href="/moarok/fix.css">
 </head><body>
-<!-- 모아록 회의록 수정 요청: 모아록 팀 비밀번호로 열고, 고친 칸은 /api/moarok/fix에 바로 저장해 팀이 함께 본다(fix.js). -->
+<!-- 모아록 회의록 수정 요청: 모아록 팀 비밀번호로 열고, 고친 칸·회의 사진은 /api/moarok/fix에 바로 저장해 팀이 함께 본다(fix.js). -->
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <symbol id="s-open" viewBox="0 0 12 12"><circle cx="6" cy="6" r="4.6" fill="none" stroke="var(--buoy-na)" stroke-width="1.8"/></symbol>
   <symbol id="s-wip" viewBox="0 0 12 12"><path d="M6 .8 11.4 10.6H.6Z" fill="var(--buoy-part)"/></symbol>
+  <symbol id="i-check" viewBox="0 0 12 12"><path d="M2 6.5 4.8 9.2 10 3" fill="none" stroke="var(--on-fill)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
   <symbol id="s-done" viewBox="0 0 12 12"><path d="M2 6.5 4.8 9.2 10 3" fill="none" stroke="var(--buoy-ok)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
 </svg>
 
@@ -56,6 +57,21 @@
   </div>
 </div>
 
+<dialog id="picker" class="picker" aria-labelledby="pkTitle" aria-describedby="pkLead">
+  <div class="pk-head"><div><h2 id="pkTitle">회의 사진 고르기</h2><p id="pkLead">누르면 이 건에 넣고, 다시 누르면 뺍니다. 바로 저장됩니다.</p></div><button type="button" class="x" id="pkClose">닫기</button></div>
+  <div class="pk-tools">
+    <button type="button" class="primary" id="pkUpload">기기에서 사진 올리기</button>
+    <input type="file" id="pkFile" accept="image/*" multiple hidden>
+    <div class="chips" role="group" aria-label="사진 걸러 보기">
+      <button type="button" class="chip" data-pk="all" aria-pressed="true">전체</button>
+      <button type="button" class="chip" data-pk="day" aria-pressed="false">같은 날짜</button>
+      <button type="button" class="chip" data-pk="free" aria-pressed="false">아무 건에도 안 쓴 사진</button>
+    </div>
+    <p class="msg" id="pkMsg" role="status"></p>
+  </div>
+  <ul class="pk-grid" id="pkGrid"></ul>
+  <div class="pk-foot"><span id="pkCount"></span><button type="button" class="primary" id="pkDone">다 골랐어요</button></div>
+</dialog>
 <dialog id="viewer" aria-label="크게 보기"><button type="button" class="close" id="vclose">닫기</button></dialog>
 <script src="/moarok/fix.js" defer></script>
 </body></html>
