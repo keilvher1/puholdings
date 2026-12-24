@@ -94,5 +94,8 @@
   화면은 결과를 기존 초안 형식([논의]·[결정]·[후속 업무])으로 채우고, AI를 못 쓰면 규칙 기반 `Minutes.summarize()`로 이어 간다. 문자 인식과 하루 상한을 함께 쓴다.
 - 하나카드 승인전표 PDF(글자 층 있음)는 AI·문자 인식 없이 `EvidenceFiles.openSlips()`로 PDF 글자를 바로 읽는다(509쪽 2초).
   카드 사용내역서 불러오기에 넣으면 전표마다 거래 한 줄 + 전표 이미지를 영수증으로 저장·연결, 취소된 승인은 거래에서 빼고 영수증만(취소일·음수 금액).
+- 회의록 수정 요청 `/moarok/fix`(`public/moarok/fix.html`·`fix.js`, `app/api/moarok/fix`)는 같은 모아록 비밀번호로 연다. 검토에서 나온 고칠 건을 팀이 함께 고친다.
+  항목은 담당자가 `scripts/moarok-fix-seed.mjs items.json`으로 넣고(회의록 내용·검토 내용 JSON은 공개 저장소에 두지 않는다, 그림은 `moarok/files/{sha256}.jpg`),
+  화면은 고친 칸만 올려 `moarok_fix_edits`에 칸별로 합치고(이력 `moarok_fix_history`) 10초마다 받아 온다. `moarok_records`는 건드리지 않는다 — 반영은 담당자가 따로.
 - 긴 PDF 보호: 서버는 21쪽 이상 PDF를 Claude에 보내기 전에 413으로 거절, 화면은 20쪽 넘는 PDF를 통째로 보내지 않고 41쪽 이상 스캔 PDF는 받지 않는다.
   기기 안 인식은 20쪽 이하에서만 — 509쪽 PDF를 통째로 보내 한 번에 입력 90만 토큰이 든 일이 있었다(2026-12-07).

@@ -21,7 +21,11 @@ const nextConfig = {
   // public 파일 기본값(max-age=0)이면 방문마다 글꼴 조각을 다시 확인하므로 Google Fonts처럼 1년 캐시한다.
   // 모아록 회의록(public/moarok, 정적 앱 — 데이터는 방문자 브라우저 IndexedDB에만 저장)을 /moarok 주소로 연다.
   async rewrites() {
-    return [{ source: "/moarok", destination: "/moarok/index.html" }]
+    // /moarok/fix: 회의록 수정 요청(public/moarok/fix.html, 같은 모아록 비밀번호 — /api/moarok/fix).
+    return [
+      { source: "/moarok", destination: "/moarok/index.html" },
+      { source: "/moarok/fix", destination: "/moarok/fix.html" },
+    ]
   },
   async headers() {
     return [
